@@ -47,6 +47,10 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 .rank{font-size:20px;width:30px;text-align:center;flex:none}
 #qr{display:flex;justify-content:center;margin:12px 0}
 #qr img,#qr canvas{background:#fff;padding:8px;border-radius:8px}
+#qr{cursor:zoom-in}
+.zoom{position:fixed;inset:0;z-index:50;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:zoom-out;padding:16px}
+.zoom .zc{font-size:52px;font-weight:700;letter-spacing:12px}
+.zoom .zh{font-size:15px;color:#555;text-align:center}
 .sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 2px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:#22443a;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;margin:4px 4px 0 0;font-size:14px}
 .chip button{padding:0 7px;border-radius:99px;font-size:13px;line-height:20px}
@@ -297,6 +301,17 @@ actions.share=()=>{
   if(navigator.share){navigator.share({title:"Pays-Ville",text:"Rejoins ma partie de Pays-Ville : "+G.code,url}).catch(()=>{});return}
   if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>{hostNote="Lien copié.";render();hostNote=""}).catch(()=>{});
 };
+actions.qrzoom=()=>{
+  if(!G||!window.QRCode||document.querySelector(".zoom"))return;
+  const z=document.createElement("div");z.className="zoom";
+  z.innerHTML=`<div id="qrbig"></div><div class="zc">${esc(G.code)}</div><div class="zh">Scanne pour rejoindre · touche l'écran pour fermer</div>`;
+  document.body.appendChild(z);
+  const size=Math.floor(Math.min(window.innerWidth*0.86,window.innerHeight*0.62,520));
+  try{new QRCode(z.querySelector("#qrbig"),{text:joinUrl(G.code),width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}catch(e){}
+  const close=()=>{z.remove();document.removeEventListener("keydown",k)};
+  const k=e=>{if(e.key==="Escape")close()};
+  z.addEventListener("click",close);document.addEventListener("keydown",k);
+};
 actions.end=()=>{
   if(!confirm("Terminer la partie pour tout le monde ?"))return;
   G.players.forEach(p=>{if(p.id!==G.me)sendTo(p.id,{t:"ended"})});
@@ -441,7 +456,7 @@ function paint(s,host){
   let h=`<h1>🌍 Pays-Ville</h1>${statusHtml()}`;
   if(host||s.phase==="lobby")h+=`<div class="card" style="text-align:center">
     <div class="mut">Code de la partie</div><div class="code">${esc(s.code)}</div>
-    ${host&&s.phase==="lobby"?`<div id="qr"></div><div class="mut" style="word-break:break-all">${esc(joinUrl(s.code))}</div><div class="btns"><button class="sm" data-a="share">Partager le lien</button></div>`:""}</div>`;
+    ${host&&s.phase==="lobby"?`<div id="qr" data-a="qrzoom" role="button" aria-label="Agrandir le QR code"></div><div class="mut" style="font-size:13px">Appuie sur le QR code pour l'agrandir</div><div class="mut" style="word-break:break-all">${esc(joinUrl(s.code))}</div><div class="btns"><button class="sm" data-a="share">Partager le lien</button></div>`:""}</div>`;
   if(host&&hostNote)h+=`<div class="note">${esc(hostNote)}</div>`;
   if(s.phase==="lobby"){
     h+=`<h2>Joueurs (${s.players.length})</h2>${playersCard(s,host)}`;
