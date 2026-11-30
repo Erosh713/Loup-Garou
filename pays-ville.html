@@ -65,6 +65,10 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 /* ---------- Outils communs ---------- */
 const CATS0=["Pays","Ville","Prénom","Animal","Fruit ou légume","Métier","Objet","Marque"];
 const ALPHA="ABCDEFGHIJKLMNOPQRSTUVWXYZ",RARE="KQWXYZ";
+/* code : [nom affiché, adjectif, nom de la langue sur en.wiktionary.org] */
+const LANGS={fr:["Français","français","French"],en:["English","anglais","English"],es:["Español","espagnol","Spanish"],de:["Deutsch","allemand","German"],it:["Italiano","italien","Italian"],pt:["Português","portugais","Portuguese"],nl:["Nederlands","néerlandais","Dutch"]};
+const langTxt=l=>(l||["fr"]).map(x=>LANGS[x][1]).join(" ou en ");
+const WIKT="https://en.wiktionary.org/w/api.php";
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 const TOPIC=code=>"paysville/v1/"+code;
 const app=document.getElementById("app");
@@ -134,7 +138,7 @@ function home(msg){
   </div>
   <details class="card"><summary><b>📖 Règles</b></summary>
     <p class="mut">Une lettre est tirée au sort. Trouve un mot qui commence par cette lettre pour chaque catégorie avant la fin du chrono. Le premier qui a tout rempli peut crier STOP : il reste alors 3 secondes aux autres.</p>
-    <p class="mut">Réponse unique : <b>10 points</b>. Même réponse qu'un autre joueur : <b>5 points</b>. Vide, mauvaise lettre ou refusée : <b>0</b>. Pendant la correction, chacun peut contester une réponse : si la majorité des autres joueurs la conteste, elle est refusée. Le créateur de la partie a le dernier mot.</p></details>`;
+    <p class="mut">Réponse unique : <b>10 points</b>. Même réponse qu'un autre joueur : <b>5 points</b>. Vide, mauvaise lettre, moins de 2 lettres, mot introuvable dans le dictionnaire de la langue choisie, ou réponse refusée : <b>0</b>. Pendant la correction, chacun peut contester une réponse : si la majorité des autres joueurs la conteste, elle est refusée. Le créateur de la partie a le dernier mot.</p></details>`;
 }
 const nameVal=()=>($("#name")&&$("#name").value||"").trim().slice(0,20);
 actions.create=()=>{
@@ -156,9 +160,12 @@ let G=null,conns={},hostStatus="",hostErr="",hostNote="",closing=false;
 let hostKeys=null,hostPub="",hostSess="",peerKeys={},hostEver=false,seq=0;
 function startHost(restore,name){
   P=null;
-  G=restore||{code:newCode(),phase:"lobby",me:"h-"+rid(),players:[],cats:CATS0.slice(),dur:120000,rare:false,
+  G=restore||{code:newCode(),phase:"lobby",me:"h-"+rid(),players:[],cats:CATS0.slice(),dur:120000,rare:false,langs:["fr"],dictOn:true,dict:{},
     letter:null,used:[],round:0,endsAt:0,stopBy:null,ans:{},veto:{},over:{},last:null};
   if(!restore)G.players.push({id:G.me,name,score:0});
+  G.langs=G.langs||["fr"];if(G.dictOn===undefined)G.dictOn=true;G.dict=G.dict||{};
+  Object.keys(G.dict).forEach(k=>{if(G.dict[k].st==="wait")delete G.dict[k]});
+  if(G.phase==="review")setTimeout(checkWords,500);
   conns={};hostErr="";hostNote="";closing=false;
   history.replaceState(null,"",baseUrl());
   openHostNet();render();
@@ -236,6 +243,10 @@ function grade(){
       let ok=true,why="";
       if(!nn){ok=false;why="vide"}
       else if(!startsOk(nn,G.letter)){ok=false;why="ne commence pas par "+G.letter}
+      else if(nn.replace(/[^a-z]/g,"").length<2){ok=false;why="trop court (2 lettres minimum)"}
+      else if(G.dictOn&&G.dict[nn]&&G.dict[nn].st==="no"){ok=false;why="introuvable dans le dictionnaire ("+G.langs.map(x=>LANGS[x][1]).join(" ou ")+")"}
+      else if(G.dictOn&&G.dict[nn]&&G.dict[nn].st==="wait")why="vérification dans le dictionnaire…";
+      else if(G.dictOn&&G.dict[nn]&&G.dict[nn].st==="err")why="dictionnaire injoignable : à vérifier à la main";
       else if(v>=need){ok=false;why="refusée ("+v+" contestation"+(v>1?"s":"")+")"}
       if(nn&&k in G.over){ok=G.over[k];why=ok?"acceptée par "+hostName():"refusée par "+hostName()}
       return {p,a,k,nn,v,ok,why};
@@ -244,10 +255,53 @@ function grade(){
   });
   return out;
 }
+/* Vérification des mots sur le Wiktionnaire anglais, qui recense les mots de toutes les langues
+   et les range dans les catégories « French lemmas », « French non-lemma forms », etc. */
+const getJSON=async u=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);try{const r=await fetch(u+(u.includes("?")?"&":"?")+"origin=*",{signal:ctl.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length)await fn(items[i++])}))}
+async function checkWords(){
+  if(!G||!G.dictOn||G.phase!=="review")return;
+  const me=G,round=G.round,langs=G.langs.slice(),words=new Map();
+  G.players.forEach(p=>(G.ans[p.id]||[]).forEach(a=>{
+    const t=a.trim().replace(/\s+/g," "),n=norm(t);
+    if(n.replace(/[^a-z]/g,"").length>=2&&startsOk(n,G.letter)&&!G.dict[n])words.set(n,t);
+  }));
+  if(!words.size)return;
+  words.forEach((t,n)=>G.dict[n]={st:"wait"});changed();
+  const byCat={};langs.forEach(l=>{byCat[LANGS[l][2]+" lemmas"]=l;byCat[LANGS[l][2]+" non-lemma forms"]=l});
+  const cand=new Map(),found=new Map();
+  const add=(t,n)=>{if(t&&t.length<=200){if(!cand.has(t))cand.set(t,new Set());cand.get(t).add(n)}};
+  let fails=0;
+  await pool([...words],6,async([n,t])=>{
+    const low=t.toLowerCase();
+    [t,low,low[0].toUpperCase()+low.slice(1),t[0].toUpperCase()+t.slice(1)].forEach(v=>add(v,n));
+    try{const j=await getJSON(WIKT+"?action=opensearch&format=json&namespace=0&limit=10&search="+encodeURIComponent(t));(j[1]||[]).forEach(x=>{if(norm(x)===n)add(x,n)})}catch(e){fails++}
+  });
+  const titles=[...cand.keys()];let ok=0;
+  for(let i=0;i<titles.length;i+=40){
+    const chunk=titles.slice(i,i+40);
+    try{
+      const q=(await getJSON(WIKT+"?action=query&format=json&formatversion=2&redirects=1&prop=categories&cllimit=max&clcategories="+encodeURIComponent(Object.keys(byCat).map(c=>"Category:"+c).join("|"))+"&titles="+encodeURIComponent(chunk.join("|")))).query||{};
+      const nm={},rd={},pages={};
+      (q.normalized||[]).forEach(x=>nm[x.from]=x.to);(q.redirects||[]).forEach(x=>rd[x.from]=x.to);
+      (q.pages||[]).forEach(p=>pages[p.title]=p);
+      chunk.forEach(t=>{
+        let f=nm[t]||t;f=rd[f]||f;const p=pages[f];if(!p||!p.categories)return;
+        p.categories.forEach(c=>{const l=byCat[String(c.title).replace(/^Category:/,"")];if(l)cand.get(t).forEach(n=>{if(!found.has(n))found.set(n,new Set());found.get(n).add(l)})});
+      });
+      ok++;
+    }catch(e){fails++}
+  }
+  if(G!==me||G.round!==round)return;
+  const broken=!ok&&titles.length>0;
+  words.forEach((t,n)=>G.dict[n]=found.has(n)?{st:"ok",l:[...found.get(n)]}:{st:broken?"err":"no"});
+  if(broken)hostNote="⚠️ Le dictionnaire en ligne est injoignable : vérifiez les réponses à la main.";
+  changed();
+}
 const hostName=()=>(G.players.find(p=>p.id===G.me)||{name:"le créateur"}).name;
 function stateFor(pid){
   const s={t:"state",phase:G.phase,code:G.code,round:G.round,letter:G.letter,cats:G.cats,dur:G.dur,stopBy:G.stopBy,
-    host:hostName(),isHost:pid===G.me,
+    host:hostName(),isHost:pid===G.me,langs:G.langs,dictOn:G.dictOn,
     remaining:G.phase==="play"?Math.max(0,G.endsAt-Date.now()):0,
     players:G.players.map(p=>({name:p.name,score:p.score,on:online(p.id),me:p.id===pid})),
     mine:G.phase==="play"?G.ans[pid]||null:null,last:G.last};
@@ -289,9 +343,16 @@ actions.over=d=>{
   if(d.k in G.over)delete G.over[d.k];else G.over[d.k]=!r.ok;
   changed();
 };
-actions.lobby=()=>{if(!confirm("Revenir au salon ? Les scores seront remis à zéro."))return;G.players.forEach(p=>p.score=0);G.phase="lobby";G.last=null;G.used=[];G.round=0;changed()};
+actions.lobby=()=>{if(!confirm("Revenir au salon ? Les scores seront remis à zéro."))return;G.players.forEach(p=>p.score=0);G.dict={};G.phase="lobby";G.last=null;G.used=[];G.round=0;changed()};
 actions.dur=d=>{G.dur=+d.m*1000;changed()};
 actions.rare=()=>{G.rare=!G.rare;changed()};
+actions.lang=d=>{
+  const l=d.l,i=G.langs.indexOf(l);
+  if(i>=0){if(G.langs.length===1){hostErr="Il faut au moins une langue.";return render()}G.langs.splice(i,1)}
+  else{if(G.langs.length>=2){hostErr="2 langues maximum : retire d'abord une langue.";return render()}G.langs.push(l)}
+  G.dict={};changed();
+};
+actions.dicton=()=>{G.dictOn=!G.dictOn;changed()};
 actions.delcat=d=>{G.cats.splice(+d.i,1);changed()};
 actions.addcat=()=>{const i=$("#newcat"),v=(i.value||"").trim().slice(0,30);if(!v)return;if(G.cats.length>=15){hostErr="15 catégories au maximum.";return render()}G.cats.push(v);changed();const j=$("#newcat");if(j)j.focus()};
 actions.resetcats=()=>{G.cats=CATS0.slice();changed()};
@@ -444,7 +505,7 @@ function paint(s,host){
     const f=$("#form");
     if(f&&f.dataset.k===s.code+":"+s.round){$("#dyn").innerHTML=dynHtml(s);if($("#stopbtn"))$("#stopbtn").disabled=!!s.stopBy||locked||myAns.some(x=>!norm(x));const st=$("#st");if(st)st.innerHTML=statusHtml();return}
     app.innerHTML=`<div id="st">${statusHtml()}</div>
-      <div class="sticky"><div class="mut" style="text-align:center">Manche ${s.round} · la lettre est</div><div class="letter">${esc(s.letter)}</div><div id="dyn">${dynHtml(s)}</div></div>
+      <div class="sticky"><div class="mut" style="text-align:center">Manche ${s.round} · en ${esc(langTxt(s.langs))} · la lettre est</div><div class="letter">${esc(s.letter)}</div><div id="dyn">${dynHtml(s)}</div></div>
       <div class="card" id="form" data-k="${esc(s.code+":"+s.round)}">
         ${s.cats.map((c,i)=>`<label class="f" ${i?"":'style="margin-top:0"'}>${esc(c)}</label><input data-ci="${i}" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="${esc(s.letter)}…" value="${esc(myAns[i]||"")}" ${locked?"disabled":""}>`).join("")}
         <div class="btns"><button class="pri full" id="stopbtn" data-a="stop" ${s.stopBy||locked||myAns.some(x=>!norm(x))?"disabled":""}>✋ STOP ! J'ai tout rempli</button></div>
@@ -465,11 +526,16 @@ function paint(s,host){
         <div>${s.cats.map((c,i)=>`<span class="chip">${esc(c)}<button data-a="delcat" data-i="${i}" aria-label="Retirer ${esc(c)}">✕</button></span>`).join("")}</div>
         <div class="btns"><input id="newcat" maxlength="30" placeholder="Ajouter une catégorie (ex. Sport, Film…)" style="flex:3"><button class="sm" data-a="addcat" style="flex:1">Ajouter</button></div>
         <div class="btns"><button class="sm" data-a="resetcats">Catégories par défaut</button></div></div>
+      <h2>Langue de la partie</h2><div class="card">
+        <div class="btns" style="margin-top:0">${Object.entries(LANGS).map(([k,v])=>`<button class="sm ${G.langs.includes(k)?"on":""}" data-a="lang" data-l="${k}">${G.langs.includes(k)?"✓ ":""}${v[0]}</button>`).join("")}</div>
+        <p class="mut" style="margin:10px 0 0">Réponses acceptées en <b>${langTxt(G.langs)}</b>. Choisis une langue, ou deux au maximum.</p>
+        <div class="btns"><button class="sm ${G.dictOn?"on":""}" data-a="dicton">${G.dictOn?"✓ ":""}Vérifier les mots dans le dictionnaire</button></div>
+        <p class="mut" style="margin:8px 0 0">${G.dictOn?"Les mots introuvables dans le Wiktionnaire valent 0 point. Tu peux toujours accepter une réponse à la main (✓).":"Pas de vérification automatique : seules les contestations et ton arbitrage comptent."}</p></div>
       <h2>Durée d'une manche</h2><div class="card"><div class="btns" style="margin-top:0">${[60,90,120,180,240].map(x=>`<button class="sm ${G.dur===x*1000?"on":""}" data-a="dur" data-m="${x}">${fmt(x*1000)}</button>`).join("")}</div>
         <div class="btns"><button class="sm ${G.rare?"on":""}" data-a="rare">${G.rare?"✓ ":""}Inclure les lettres difficiles (K, Q, W, X, Y, Z)</button></div></div>
       <button class="pri full" data-a="start">🎲 Tirer la lettre et lancer la partie</button><div class="err">${esc(hostErr)}</div>`;
     }else{
-      h+=`<div class="card"><p style="margin-top:0">Tu es dans la partie 👋</p><p class="mut" style="margin:0">${esc(s.host)} va lancer la première manche. Catégories : ${s.cats.map(esc).join(", ")}.</p></div>`;
+      h+=`<div class="card"><p style="margin-top:0">Tu es dans la partie 👋</p><p class="mut" style="margin:0">${esc(s.host)} va lancer la première manche.<br>Langue : <b>${esc(langTxt(s.langs))}</b>${s.dictOn?" (mots vérifiés dans le dictionnaire)":""}.<br>Catégories : ${s.cats.map(esc).join(", ")}.</p></div>`;
     }
   }
   if(s.phase==="review"){
@@ -519,7 +585,7 @@ setInterval(()=>{
   }
   if(G&&G.phase==="play"&&!closing&&Date.now()>=G.endsAt){
     closing=true;const r=G.round;
-    setTimeout(()=>{if(G&&G.phase==="play"&&G.round===r){G.phase="review";closing=false;changed()}},1500);
+    setTimeout(()=>{if(G&&G.phase==="play"&&G.round===r){G.phase="review";closing=false;changed();checkWords()}},1500);
   }
 },250);
 let onlineSig="";
