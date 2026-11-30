@@ -282,6 +282,7 @@ function broadcast(){H.players.forEach(p=>sendTo(p.id,stateFor(p)))}
 const WIN={
   village:{e:"🏡",t:"Tous les loups-garous sont morts : le village a gagné."},
   loups:{e:"🐺",t:"Tous les villageois sont morts : les loups-garous ont gagné."},
+  loupsSimple:{e:"🐺",t:"Les loups-garous sont aussi nombreux que les villageois : les loups-garous ont gagné."},
   amoureux:{e:"💘",t:"Les amoureux sont les derniers survivants : ils ont gagné."}
 };
 function verdictKey(){
@@ -290,9 +291,10 @@ function verdictKey(){
   if(al.length===2&&al.every(p=>p.lover))return "amoureux";
   if(w===0)return "village";
   if(w===al.length)return "loups";
+  if(H.simpleWin&&w>=al.length-w)return "loupsSimple";
   return null;
 }
-const wins=(k,p)=>k==="amoureux"?!!p.lover:k==="loups"?p.role==="loup":p.role!=="loup";
+const wins=(k,p)=>k==="amoureux"?!!p.lover:k==="loups"||k==="loupsSimple"?p.role==="loup":p.role!=="loup";
 function checkResult(){
   if(H.phase!=="game"){H.result=null;return}
   const k=verdictKey();
@@ -357,6 +359,9 @@ function renderHost(){
       <div class="tot ${t!==n?"bad":""}">${t} rôle(s) pour ${n} joueur(s)</div>
       ${H.custom?`<div class="btns"><button class="sm" data-a="auto">Revenir à la composition conseillée</button></div>`:`<div class="mut" style="margin-top:6px">Composition conseillée, elle s'adapte quand des joueurs arrivent.</div>`}
     </div>
+    <h2>Victoire des loups</h2><div class="card">
+      <div class="btns" style="margin-top:0"><button class="sm" data-a="winrule" data-v="0" ${H.simpleWin?"":'style="border-color:var(--acc)"'}>${H.simpleWin?"":"✓ "}Règle officielle</button><button class="sm" data-a="winrule" data-v="1" ${H.simpleWin?'style="border-color:var(--acc)"':""}>${H.simpleWin?"✓ ":""}Règle simplifiée</button></div>
+      <p class="mut" style="margin:10px 0 0">${H.simpleWin?"Les loups gagnent dès qu'ils sont aussi nombreux que les villageois. Parties plus courtes, conseillé à moins de 8 joueurs.":"Les loups gagnent quand tous les villageois sont morts."}</p></div>
     <button class="pri full" data-a="deal">Distribuer les rôles</button>
     <div class="err">${esc(hostErr)}</div>`;
   } else {
@@ -541,6 +546,7 @@ actions.vmayor=()=>{
   H.vote={kind:"mayor",open:true,votes:{}};H.lastResult=null;hostNote="";changed();
 };
 actions.mnom=d=>setMayor(d.name);
+actions.winrule=d=>{H.simpleWin=d.v==="1";changed()};
 actions.shoot=d=>{if(P||(H&&H.preview&&(H.hunts||[])[0]===H.preview&&!d.host))pSend({t:"shoot",name:d.name});else doShoot(d.name)};
 actions.vopen=()=>{
   const c=$("#crow");
