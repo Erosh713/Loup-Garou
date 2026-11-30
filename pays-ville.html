@@ -54,8 +54,9 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 </head>
 <body>
 <main id="app"></main>
-<script src="https://unpkg.com/mqtt@5.15.2/dist/mqtt.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="lib/mqtt.min.js"></script>
+<script>window.mqtt||document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"><\/script>')</script>
+<script src="lib/qrcode.min.js"></script>
 <script>
 /* ---------- Outils communs ---------- */
 const CATS0=["Pays","Ville","Prénom","Animal","Fruit ou légume","Métier","Objet","Marque"];
