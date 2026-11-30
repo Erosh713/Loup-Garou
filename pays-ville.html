@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10221c">
+<title>Pays-Ville</title>
+<style>
+:root{--bg:#10221c;--card:#18322a;--line:#2a4a3f;--txt:#eefaf4;--mut:#9cc0b2;--acc:#f2c14e;--red:#e2574c;--green:#4fbf8a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:8px 0 2px}
+h2{font-size:18px;margin:24px 0 8px}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+button{font:inherit;color:var(--txt);background:#22443a;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);color:#231a05;border-color:var(--acc);font-weight:600}
+button.sm{padding:6px 11px;font-size:14px}
+button.full{width:100%}
+button.danger{color:var(--red)}
+button.on{border-color:var(--acc)}
+input{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1c17;color:var(--txt)}
+input:disabled{opacity:.7}
+label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.dot{width:9px;height:9px;border-radius:50%;background:#5a7a6e;flex:none}
+.dot.on{background:var(--green)}
+.grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.code{font-size:44px;letter-spacing:10px;font-weight:700;text-align:center;color:var(--acc);margin:4px 0}
+.letter{font-size:96px;font-weight:800;text-align:center;color:var(--acc);line-height:1;margin:6px 0}
+.timer{font-size:34px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.bad{color:var(--red)}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+.note{background:#2b3a22;border:1px solid #5d7a3a;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.status{background:#3a2a1c;border:1px solid #7a5a2a;border-radius:10px;padding:8px 12px;font-size:14px;margin:10px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btns>button{flex:1}
+.pts{flex:none;min-width:34px;text-align:center;border-radius:99px;padding:1px 8px;font-weight:700;font-size:14px;background:#2a4a3f}
+.pts.p10{background:var(--green);color:#06210f}.pts.p5{background:var(--acc);color:#231a05}.pts.p0{background:#4a2a2a;color:#f3b3ad}
+.ans{font-weight:600}
+.ans.x{text-decoration:line-through;opacity:.6}
+.why{font-size:12px;color:var(--mut)}
+.rank{font-size:20px;width:30px;text-align:center;flex:none}
+#qr{display:flex;justify-content:center;margin:12px 0}
+#qr img,#qr canvas{background:#fff;padding:8px;border-radius:8px}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 2px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#22443a;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;margin:4px 4px 0 0;font-size:14px}
+.chip button{padding:0 7px;border-radius:99px;font-size:13px;line-height:20px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://unpkg.com/mqtt@5.15.2/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* ---------- Outils communs ---------- */
+const CATS0=["Pays","Ville","Prénom","Animal","Fruit ou légume","Métier","Objet","Marque"];
+const ALPHA="ABCDEFGHIJKLMNOPQRSTUVWXYZ",RARE="KQWXYZ";
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+const TOPIC=code=>"paysville/v1/"+code;
+const app=document.getElementById("app");
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const unstore=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const baseUrl=()=>location.href.split(/[?#]/)[0];
+const joinUrl=code=>baseUrl()+"?p="+code;
+const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/[^a-z0-9]+/g," ").trim();
+const startsOk=(n,L)=>{const l=L.toLowerCase();if(n[0]===l)return true;const m=n.match(/^(le|la|les|l|the) (.)/);return !!(m&&m[2]===l)};
+function newCode(){const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=buf=>{const a=new Uint8Array(buf);let s="";for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const ECDH={name:"ECDH",namedCurve:"P-256"};
+const genKeys=()=>crypto.subtle.generateKey(ECDH,true,["deriveKey"]);
+const exportPub=async k=>b64(await crypto.subtle.exportKey("raw",k.publicKey));
+async function derive(priv,pubB64){const pub=await crypto.subtle.importKey("raw",unb64(pubB64),ECDH,false,[]);return crypto.subtle.deriveKey({name:"ECDH",public:pub},priv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function seal(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify(obj)));return {iv:b64(iv),ct:b64(ct)}}
+async function unseal(key,box){return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},key,unb64(box.ct))))}
+
+let nets=[],pingT=null;
+function killPeer(){clearInterval(pingT);pingT=null;nets.forEach(c=>{try{c.end(true)}catch(e){}});nets=[]}
+function mq(url,onConnect,onMsg,onState){
+  const c=mqtt.connect(url,{clientId:"pv"+rid().slice(0,14),clean:true,reconnectPeriod:2000,connectTimeout:8000,keepalive:20,protocolVersion:4});
+  c.on("connect",()=>onConnect(c));
+  c.on("message",(t,pl)=>onMsg(t,typeof pl==="string"?pl:dec.decode(pl)));
+  ["offline","close","reconnect"].forEach(e=>c.on(e,()=>onState()));
+  c.on("error",()=>{});
+  return c;
+}
+function beep(f){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f||660;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.8);o.start();o.stop(a.currentTime+.8)}catch(e){}if(navigator.vibrate)try{navigator.vibrate([250,120,250])}catch(e){}}
+
+const actions={};
+app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const f=actions[b.dataset.a];if(f)f(b.dataset,b)});
+app.addEventListener("input",e=>{if(e.target.dataset.ci!=null)onAnswerInput(+e.target.dataset.ci,e.target.value)});
+app.addEventListener("keydown",e=>{
+  if(e.key!=="Enter")return;
+  const t=e.target;
+  if(t.dataset.ci!=null){e.preventDefault();const n=document.querySelector(`[data-ci="${+t.dataset.ci+1}"]`);if(n)n.focus();else t.blur()}
+  else if(t.id==="newcat")actions.addcat();
+  else if(t.id==="code")actions.joincode();
+});
+
+/* ---------- Accueil ---------- */
+function home(msg){
+  G=null;P=null;
+  const h=load("pv-host"),me=load("pv-player")||{};
+  app.innerHTML=`
+  <h1>🌍 Pays-Ville</h1>
+  <p class="mut">Une lettre, un chrono, et une réponse par catégorie. Chacun joue sur son téléphone.</p>
+  ${h?`<div class="card"><p style="margin-top:0">Partie en cours : <b>${esc(h.code)}</b> (${h.players.length} joueurs)</p><button class="pri full" data-a="resume">Reprendre la partie</button></div>`:""}
+  <div class="card">
+    <label class="f" style="margin-top:0">Ton prénom</label>
+    <input id="name" maxlength="20" autocomplete="off" value="${esc(me.name||"")}" placeholder="Prénom">
+    <div class="btns"><button class="${h?"":"pri "}full" data-a="create">Créer une partie</button></div>
+  </div>
+  <div class="card">
+    <p style="margin-top:0">Rejoindre une partie</p>
+    <input id="code" placeholder="Code à 4 caractères" maxlength="4" autocapitalize="characters" autocomplete="off">
+    <div class="btns"><button class="full" data-a="joincode">Rejoindre</button></div>
+    <div class="err" id="err">${msg?esc(msg):""}</div>
+  </div>
+  <details class="card"><summary><b>📖 Règles</b></summary>
+    <p class="mut">Une lettre est tirée au sort. Trouve un mot qui commence par cette lettre pour chaque catégorie avant la fin du chrono. Le premier qui a tout rempli peut crier STOP : il reste alors 3 secondes aux autres.</p>
+    <p class="mut">Réponse unique : <b>10 points</b>. Même réponse qu'un autre joueur : <b>5 points</b>. Vide, mauvaise lettre ou refusée : <b>0</b>. Pendant la correction, chacun peut contester une réponse : si la majorité des autres joueurs la conteste, elle est refusée. Le créateur de la partie a le dernier mot.</p></details>`;
+}
+const nameVal=()=>($("#name")&&$("#name").value||"").trim().slice(0,20);
+actions.create=()=>{
+  const n=nameVal();if(!n){$("#err").textContent="Entre ton prénom avant de créer la partie.";$("#name").focus();return}
+  const h=load("pv-host");if(h&&!confirm("Remplacer la partie en cours ?"))return;
+  const me=load("pv-player")||{};store("pv-player",{...me,name:n});
+  unstore("pv-host");startHost(null,n);
+};
+actions.resume=()=>startHost(load("pv-host"));
+actions.joincode=()=>{
+  const c=($("#code").value||"").trim().toUpperCase();
+  if(!/^[A-Z0-9]{4}$/.test(c)){$("#err").textContent="Entre le code à 4 caractères donné par le créateur de la partie.";return}
+  const n=nameVal();if(n){const me=load("pv-player")||{};store("pv-player",{...me,name:n})}
+  joinScreen(c,!!n);
+};
+
+/* ---------- Créateur de la partie (hôte, qui joue aussi) ---------- */
+let G=null,conns={},hostStatus="",hostErr="",hostNote="",closing=false;
+let hostKeys=null,hostPub="",hostSess="",peerKeys={},hostEver=false,seq=0;
+function startHost(restore,name){
+  P=null;
+  G=restore||{code:newCode(),phase:"lobby",me:"h-"+rid(),players:[],cats:CATS0.slice(),dur:120000,rare:false,
+    letter:null,used:[],round:0,endsAt:0,stopBy:null,ans:{},veto:{},over:{},last:null};
+  if(!restore)G.players.push({id:G.me,name,score:0});
+  conns={};hostErr="";hostNote="";closing=false;
+  history.replaceState(null,"",baseUrl());
+  openHostNet();render();
+}
+function saveHost(){if(G)store("pv-host",G)}
+async function openHostNet(){
+  killPeer();
+  hostStatus="Connexion au serveur…";hostEver=false;peerKeys={};
+  const me=G;
+  hostKeys=await genKeys();hostPub=await exportPub(hostKeys);hostSess=rid();
+  if(G!==me)return;
+  const T=TOPIC(G.code);
+  const onState=()=>{if(G!==me)return;const st=nets.some(c=>c.connected)?"":hostEver?"Connexion perdue, reconnexion…":"Connexion au serveur…";if(st!==hostStatus){hostStatus=st;render()}};
+  nets=BROKERS.map(u=>mq(u,c=>{
+    if(G!==me)return;
+    hostEver=true;
+    c.subscribe(T+"/in",{qos:1});
+    c.publish(T+"/host",JSON.stringify({pub:hostPub,s:hostSess}),{qos:1,retain:true});
+    onState();
+  },(t,txt)=>onHostRaw(me,txt),onState));
+}
+async function onHostRaw(me,txt){
+  if(!G||G!==me||!txt)return;
+  let m;try{m=JSON.parse(txt)}catch(e){return}
+  if(!m||typeof m.pid!=="string"||m.pid.length>40||typeof m.pub!=="string"||m.pub.length>200)return;
+  let k=peerKeys[m.pid];
+  if(!k||k.pub!==m.pub){k={pub:m.pub,key:derive(hostKeys.privateKey,m.pub)};peerKeys[m.pid]=k}
+  let msg;try{msg=await unseal(await k.key,m)}catch(e){return}
+  if(G!==me||!msg||typeof msg!=="object"||typeof msg.id!=="string"||msg.id.length>=64||msg.id===G.me)return;
+  if(msg.t==="hello"){
+    let name=String(msg.name||"").trim().slice(0,20)||"Joueur";
+    const taken=n=>G.players.some(x=>x.id!==msg.id&&x.name.toLowerCase()===n.toLowerCase());
+    if(taken(name)){let i=2;while(taken(name+" "+i))i++;name=name+" "+i}
+    let p=G.players.find(x=>x.id===msg.id);
+    if(!p){p={id:msg.id,name,score:0};G.players.push(p)}else p.name=name;
+    conns[msg.id]={pid:m.pid,key:k.key,seen:Date.now()};
+    changed();return;
+  }
+  const c=conns[msg.id];if(!c||c.pid!==m.pid)return;
+  const was=online(msg.id);c.seen=Date.now();
+  if(msg.t==="ping"){if(!was)changed();return}
+  act(msg.id,msg);
+}
+function online(id){if(G&&id===G.me)return true;const c=conns[id];return !!(c&&Date.now()-c.seen<35000)}
+const cleanAns=a=>Array.isArray(a)?G.cats.map((_,i)=>String(a[i]||"").slice(0,40)):null;
+function act(id,m){
+  if(!G.players.some(p=>p.id===id))return;
+  if(m.t==="ans"&&G.phase==="play"&&m.round===G.round){
+    const a=cleanAns(m.a);if(!a)return;
+    G.ans[id]=a;saveHost();
+    if(G.endsAt-Date.now()<=0)changed();
+    return;
+  }
+  if(m.t==="stop"&&G.phase==="play"&&m.round===G.round&&!G.stopBy){
+    const a=cleanAns(m.a);if(!a||a.some(x=>!norm(x)))return;
+    G.ans[id]=a;
+    G.stopBy=G.players.find(p=>p.id===id).name;
+    G.endsAt=Math.min(G.endsAt,Date.now()+3000);
+    changed();return;
+  }
+  if(m.t==="veto"&&G.phase==="review"&&typeof m.key==="string"){
+    const [owner]=m.key.split("|");if(owner===id||!G.players.some(p=>p.id===owner))return;
+    const v=G.veto[m.key]||(G.veto[m.key]=[]);
+    const i=v.indexOf(id);if(i>=0)v.splice(i,1);else v.push(id);
+    changed();
+  }
+}
+/* Correction : calcul des points d'une manche */
+function grade(){
+  const n=G.players.length,need=Math.floor((n-1)/2)+1;
+  const out={};G.players.forEach(p=>out[p.id]=[]);
+  G.cats.forEach((c,ci)=>{
+    const rows=G.players.map(p=>{
+      const a=(G.ans[p.id]||[])[ci]||"",k=p.id+"|"+ci,nn=norm(a),v=(G.veto[k]||[]).length;
+      let ok=true,why="";
+      if(!nn){ok=false;why="vide"}
+      else if(!startsOk(nn,G.letter)){ok=false;why="ne commence pas par "+G.letter}
+      else if(v>=need){ok=false;why="refusée ("+v+" contestation"+(v>1?"s":"")+")"}
+      if(nn&&k in G.over){ok=G.over[k];why=ok?"acceptée par "+hostName():"refusée par "+hostName()}
+      return {p,a,k,nn,v,ok,why};
+    });
+    rows.forEach(r=>{r.pts=r.ok?(rows.some(o=>o!==r&&o.ok&&o.nn===r.nn)?5:10):0;out[r.p.id][ci]=r});
+  });
+  return out;
+}
+const hostName=()=>(G.players.find(p=>p.id===G.me)||{name:"le créateur"}).name;
+function stateFor(pid){
+  const s={t:"state",phase:G.phase,code:G.code,round:G.round,letter:G.letter,cats:G.cats,dur:G.dur,stopBy:G.stopBy,
+    host:hostName(),isHost:pid===G.me,
+    remaining:G.phase==="play"?Math.max(0,G.endsAt-Date.now()):0,
+    players:G.players.map(p=>({name:p.name,score:p.score,on:online(p.id),me:p.id===pid})),
+    mine:G.phase==="play"?G.ans[pid]||null:null,last:G.last};
+  if(G.phase==="review"){
+    const g=grade();
+    s.grid=G.cats.map((c,ci)=>G.players.map(p=>{const r=g[p.id][ci];return {k:r.k,name:p.name,a:r.a,ok:r.ok,why:r.why,pts:r.pts,v:r.v,mineVeto:(G.veto[r.k]||[]).includes(pid),me:p.id===pid,over:r.k in G.over}}));
+    s.totals=G.players.map(p=>({name:p.name,pts:g[p.id].reduce((t,r)=>t+r.pts,0)}));
+  }
+  return s;
+}
+async function sendTo(id,msg){
+  const c=conns[id];if(!c||!G)return;
+  const T=TOPIC(G.code)+"/out/"+c.pid,targets=nets.slice();
+  msg.q=++seq;msg.s=hostSess;
+  try{const pl=JSON.stringify(await seal(await c.key,msg));targets.forEach(n=>{if(n.connected)n.publish(T,pl,{qos:1})})}catch(e){}
+}
+function changed(){if(!G)return;saveHost();render();G.players.forEach(p=>{if(p.id!==G.me)sendTo(p.id,stateFor(p.id))})}
+function newRound(){
+  const pool=ALPHA.split("").filter(l=>(G.rare||!RARE.includes(l))&&!G.used.includes(l));
+  if(!pool.length){G.used=[];return newRound()}
+  G.letter=pool[Math.floor(Math.random()*pool.length)];G.used.push(G.letter);
+  G.round++;G.phase="play";G.endsAt=Date.now()+G.dur;G.stopBy=null;G.ans={};G.veto={};G.over={};closing=false;
+  myAns=G.cats.map(()=>"");changed();
+}
+actions.start=()=>{
+  if(G.players.length<2){hostErr="Il faut au moins 2 joueurs. Partage le code ou le QR code.";return render()}
+  if(!G.cats.length){hostErr="Ajoute au moins une catégorie.";return render()}
+  newRound();
+};
+actions.next=()=>newRound();
+actions.validate=()=>{
+  const g=grade(),pts={};
+  G.players.forEach(p=>{pts[p.id]=g[p.id].reduce((t,r)=>t+r.pts,0);p.score+=pts[p.id]});
+  G.last={round:G.round,letter:G.letter,list:G.players.map(p=>({name:p.name,pts:pts[p.id]}))};
+  G.phase="scores";changed();
+};
+actions.over=d=>{
+  const g=grade(),[pid,ci]=d.k.split("|"),r=g[pid]&&g[pid][+ci];if(!r)return;
+  if(d.k in G.over)delete G.over[d.k];else G.over[d.k]=!r.ok;
+  changed();
+};
+actions.lobby=()=>{if(!confirm("Revenir au salon ? Les scores seront remis à zéro."))return;G.players.forEach(p=>p.score=0);G.phase="lobby";G.last=null;G.used=[];G.round=0;changed()};
+actions.dur=d=>{G.dur=+d.m*1000;changed()};
+actions.rare=()=>{G.rare=!G.rare;changed()};
+actions.delcat=d=>{G.cats.splice(+d.i,1);changed()};
+actions.addcat=()=>{const i=$("#newcat"),v=(i.value||"").trim().slice(0,30);if(!v)return;if(G.cats.length>=15){hostErr="15 catégories au maximum.";return render()}G.cats.push(v);changed();const j=$("#newcat");if(j)j.focus()};
+actions.resetcats=()=>{G.cats=CATS0.slice();changed()};
+actions.kick=d=>{const p=G.players.find(x=>x.id===d.id);if(!p||!confirm("Retirer "+p.name+" de la partie ?"))return;sendTo(p.id,{t:"kicked"});delete conns[p.id];G.players=G.players.filter(x=>x.id!==p.id);changed()};
+actions.share=()=>{
+  const url=joinUrl(G.code);
+  if(navigator.share){navigator.share({title:"Pays-Ville",text:"Rejoins ma partie de Pays-Ville : "+G.code,url}).catch(()=>{});return}
+  if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>{hostNote="Lien copié.";render();hostNote=""}).catch(()=>{});
+};
+actions.end=()=>{
+  if(!confirm("Terminer la partie pour tout le monde ?"))return;
+  G.players.forEach(p=>{if(p.id!==G.me)sendTo(p.id,{t:"ended"})});
+  unstore("pv-host");const T=TOPIC(G.code);
+  setTimeout(()=>{nets.forEach(c=>{if(c.connected)c.publish(T+"/host","",{qos:1,retain:true})});setTimeout(()=>{killPeer();home()},500)},400);
+};
+actions.homeh=()=>{killPeer();home()};
+
+/* ---------- Joueur ---------- */
+let P=null;
+function joinScreen(code,auto){
+  G=null;
+  const saved=load("pv-player")||{};
+  if(auto&&saved.name)return startPlayer(code,saved.name);
+  history.replaceState(null,"",baseUrl()+"?p="+code);
+  app.innerHTML=`<h1>🌍 Rejoindre</h1><p class="mut">Partie <b>${esc(code)}</b></p>
+  <div class="card"><input id="name" placeholder="Ton prénom" maxlength="20" autocomplete="off" value="${esc(saved.name||"")}">
+  <div class="btns"><button class="pri full" data-a="go" data-code="${esc(code)}">Entrer dans la partie</button></div><div class="err" id="err"></div></div>
+  <p><button class="sm" data-a="leave">← Accueil</button></p>`;
+  const i=$("#name");i.focus();i.addEventListener("keydown",e=>{if(e.key==="Enter")actions.go({code})});
+}
+actions.go=d=>{
+  const name=nameVal();
+  if(!name){$("#err").textContent="Entre ton prénom pour que les autres te reconnaissent.";return}
+  const s=load("pv-player")||{};store("pv-player",{...s,name});
+  startPlayer(d.code,name);
+};
+async function startPlayer(code,name){
+  killPeer();
+  const saved=load("pv-player")||{};
+  const id=saved.id||rid();
+  store("pv-player",{id,name,code});
+  history.replaceState(null,"",baseUrl()+"?p="+code);
+  const me={code,name,id,state:null,status:"Connexion au serveur…",over:"",pid:rid(),key:null,hostPub:"",lastQ:0,sess:""};
+  P=me;render();
+  me.keys=await genKeys();me.pub=await exportPub(me.keys);
+  if(P!==me)return;
+  const T=TOPIC(code);let chosen=null;
+  const onState=()=>{if(P!==me||me.over)return;if(!nets.some(c=>c.connected)&&me.state&&!me.status){me.status="Connexion perdue, reconnexion…";render()}};
+  nets=BROKERS.map(u=>mq(u,c=>{
+    if(P!==me)return;
+    if(!chosen){chosen=c;nets.filter(x=>x!==c).forEach(x=>{try{x.end(true)}catch(e){}});nets=[c]}
+    if(c!==chosen)return;
+    c.subscribe([T+"/host",T+"/out/"+me.pid],{qos:1});
+    if(!me.state){me.status="Recherche de la partie…";render()}
+    clearTimeout(me.lostT);
+    me.lostT=setTimeout(()=>{if(P===me&&!me.state&&!me.over){me.status="Partie introuvable pour l'instant. Vérifie le code et que le créateur a l'app ouverte. J'attends…";render()}},8000);
+    if(me.key)pHello();
+  },(t,txt)=>onPlayerRaw(me,t,txt),onState));
+  clearInterval(pingT);pingT=setInterval(()=>{if(P===me&&me.key)pSendRaw({t:"ping"})},10000);
+}
+async function onPlayerRaw(me,t,txt){
+  if(P!==me||me.over)return;
+  const T=TOPIC(me.code);
+  if(t===T+"/host"){
+    if(!txt)return;
+    let h;try{h=JSON.parse(txt)}catch(e){return}
+    if(!h||typeof h.pub!=="string")return;
+    if(h.pub!==me.hostPub){me.hostPub=h.pub;me.key=derive(me.keys.privateKey,h.pub)}
+    pHello();return;
+  }
+  if(!me.key)return;
+  let m;try{m=await unseal(await me.key,JSON.parse(txt))}catch(e){return}
+  if(P!==me||!m)return;
+  if(m.s!==me.sess){me.sess=m.s;me.lastQ=0}
+  if(m.q<=me.lastQ)return;me.lastQ=m.q;
+  if(m.t==="state"){
+    clearTimeout(me.lostT);m._recv=Date.now();
+    const prev=me.state;me.state=m;me.name=(m.players.find(p=>p.me)||{}).name||me.name;me.status="";
+    if(m.phase==="play"&&(!prev||prev.round!==m.round||prev.phase!=="play"))loadMyAns(m);
+    render();
+  }
+  else if(m.t==="kicked"){me.over="Tu as été retiré de la partie.";killPeer();render()}
+  else if(m.t==="ended"){me.over="La partie est terminée. Merci d'avoir joué !";killPeer();render()}
+}
+function pHello(){pSendRaw({t:"hello",name:P.name})}
+async function pSendRaw(m){
+  const me=P;if(!me||!me.key)return;
+  const c=nets.find(x=>x.connected);if(!c)return;
+  try{const box=await seal(await me.key,{...m,id:me.id});box.pid=me.pid;box.pub=me.pub;c.publish(TOPIC(me.code)+"/in",JSON.stringify(box),{qos:1})}catch(e){}
+}
+actions.leave=()=>{
+  if(P&&!P.over&&!confirm("Quitter la partie ?"))return;
+  const s=load("pv-player");if(s){delete s.code;store("pv-player",s)}
+  killPeer();history.replaceState(null,"",baseUrl());home();
+};
+
+/* ---------- Réponses (communes à l'hôte et aux joueurs) ---------- */
+let myAns=[],sendT=null,locked=false;
+function loadMyAns(s){
+  const k=(P?P.code:G.code)+":"+s.round,sv=load("pv-ans");
+  myAns=s.cats.map((_,i)=>(sv&&sv.k===k&&sv.a[i])||(s.mine&&s.mine[i])||"");
+  locked=false;
+}
+function send(m){if(G)act(G.me,m);else pSendRaw(m)}
+function curState(){return G?stateFor(G.me):P&&P.state}
+function onAnswerInput(ci,v){
+  const s=curState();if(!s||s.phase!=="play"||locked)return;
+  myAns[ci]=v.slice(0,40);
+  store("pv-ans",{k:(P?P.code:G.code)+":"+s.round,a:myAns});
+  clearTimeout(sendT);sendT=setTimeout(()=>send({t:"ans",round:s.round,a:myAns}),400);
+  const b=$("#stopbtn");if(b)b.disabled=!!s.stopBy||myAns.some(x=>!norm(x));
+}
+actions.stop=()=>{const s=curState();if(!s||s.phase!=="play"||myAns.some(x=>!norm(x)))return;clearTimeout(sendT);send({t:"stop",round:s.round,a:myAns})};
+actions.veto=d=>send({t:"veto",key:d.k});
+
+/* ---------- Affichage ---------- */
+function render(){
+  if(G)return paint(stateFor(G.me),true);
+  if(!P)return;
+  if(P.over){app.innerHTML=`<h1>🌍 Pays-Ville</h1><div class="card">${esc(P.over)}</div><p><button class="sm" data-a="leave">← Accueil</button></p>`;return}
+  if(!P.state){app.innerHTML=`<h1>🌍 ${esc(P.name)}</h1><p class="mut">Partie ${esc(P.code)}</p><div class="card mut">${esc(P.status||"Connexion…")}</div><p><button class="sm" data-a="leave">Quitter</button></p>`;return}
+  paint(P.state,false);
+}
+const statusHtml=()=>{const st=G?hostStatus:P&&P.status;return st?`<div class="status">${esc(st)}</div>`:""};
+function playersCard(s,host){
+  const ranked=s.players.slice().sort((a,b)=>b.score-a.score);
+  return `<div class="card"><ul class="list">${ranked.map(p=>{
+    const id=host?(G.players.find(x=>x.name===p.name)||{}).id:"";
+    return `<li><span class="dot ${p.on?"on":""}"></span><span class="grow">${esc(p.name)}${p.me?" (toi)":""}</span>${s.round?`<b>${p.score} pts</b>`:""}${host&&id!==G.me?`<button class="sm danger" data-a="kick" data-id="${esc(id)}" aria-label="Retirer">✕</button>`:""}</li>`}).join("")}</ul></div>`;
+}
+function dynHtml(s){
+  const end=(s._recv||Date.now())+s.remaining;
+  return `<div class="timer" data-end="${G?G.endsAt:end}">${fmt(s.remaining)}</div>
+    ${s.stopBy?`<div class="note" style="text-align:center">✋ <b>${esc(s.stopBy)}</b> a crié STOP ! Plus que quelques secondes…</div>`:""}`;
+}
+function paint(s,host){
+  if(s.phase==="play"){
+    if(!myAns.length||myAns.length!==s.cats.length)loadMyAns(s);
+    const f=$("#form");
+    if(f&&f.dataset.k===s.code+":"+s.round){$("#dyn").innerHTML=dynHtml(s);if($("#stopbtn"))$("#stopbtn").disabled=!!s.stopBy||locked||myAns.some(x=>!norm(x));const st=$("#st");if(st)st.innerHTML=statusHtml();return}
+    app.innerHTML=`<div id="st">${statusHtml()}</div>
+      <div class="sticky"><div class="mut" style="text-align:center">Manche ${s.round} · la lettre est</div><div class="letter">${esc(s.letter)}</div><div id="dyn">${dynHtml(s)}</div></div>
+      <div class="card" id="form" data-k="${esc(s.code+":"+s.round)}">
+        ${s.cats.map((c,i)=>`<label class="f" ${i?"":'style="margin-top:0"'}>${esc(c)}</label><input data-ci="${i}" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="${esc(s.letter)}…" value="${esc(myAns[i]||"")}" ${locked?"disabled":""}>`).join("")}
+        <div class="btns"><button class="pri full" id="stopbtn" data-a="stop" ${s.stopBy||locked||myAns.some(x=>!norm(x))?"disabled":""}>✋ STOP ! J'ai tout rempli</button></div>
+      </div>
+      ${host?`<p><button class="sm danger" data-a="end">Terminer la partie</button></p>`:`<p><button class="sm" data-a="leave">Quitter la partie</button></p>`}`;
+    return;
+  }
+  myAns=[];locked=false;
+  let h=`<h1>🌍 Pays-Ville</h1>${statusHtml()}`;
+  if(host||s.phase==="lobby")h+=`<div class="card" style="text-align:center">
+    <div class="mut">Code de la partie</div><div class="code">${esc(s.code)}</div>
+    ${host&&s.phase==="lobby"?`<div id="qr"></div><div class="mut" style="word-break:break-all">${esc(joinUrl(s.code))}</div><div class="btns"><button class="sm" data-a="share">Partager le lien</button></div>`:""}</div>`;
+  if(host&&hostNote)h+=`<div class="note">${esc(hostNote)}</div>`;
+  if(s.phase==="lobby"){
+    h+=`<h2>Joueurs (${s.players.length})</h2>${playersCard(s,host)}`;
+    if(host){
+      h+=`<h2>Catégories (${s.cats.length})</h2><div class="card">
+        <div>${s.cats.map((c,i)=>`<span class="chip">${esc(c)}<button data-a="delcat" data-i="${i}" aria-label="Retirer ${esc(c)}">✕</button></span>`).join("")}</div>
+        <div class="btns"><input id="newcat" maxlength="30" placeholder="Ajouter une catégorie (ex. Sport, Film…)" style="flex:3"><button class="sm" data-a="addcat" style="flex:1">Ajouter</button></div>
+        <div class="btns"><button class="sm" data-a="resetcats">Catégories par défaut</button></div></div>
+      <h2>Durée d'une manche</h2><div class="card"><div class="btns" style="margin-top:0">${[60,90,120,180,240].map(x=>`<button class="sm ${G.dur===x*1000?"on":""}" data-a="dur" data-m="${x}">${fmt(x*1000)}</button>`).join("")}</div>
+        <div class="btns"><button class="sm ${G.rare?"on":""}" data-a="rare">${G.rare?"✓ ":""}Inclure les lettres difficiles (K, Q, W, X, Y, Z)</button></div></div>
+      <button class="pri full" data-a="start">🎲 Tirer la lettre et lancer la partie</button><div class="err">${esc(hostErr)}</div>`;
+    }else{
+      h+=`<div class="card"><p style="margin-top:0">Tu es dans la partie 👋</p><p class="mut" style="margin:0">${esc(s.host)} va lancer la première manche. Catégories : ${s.cats.map(esc).join(", ")}.</p></div>`;
+    }
+  }
+  if(s.phase==="review"){
+    const tot=s.totals.slice().sort((a,b)=>b.pts-a.pts);
+    h+=`<div class="card" style="text-align:center"><div class="mut">Correction · manche ${s.round}</div><div class="letter" style="font-size:64px">${esc(s.letter)}</div>
+      <p class="mut" style="margin:0">${host?"Touche ✓ / ✕ pour accepter ou refuser une réponse. Valide quand tout le monde est d'accord.":"Une réponse te semble fausse ? Touche 👎 pour la contester."}</p></div>`;
+    s.cats.forEach((c,ci)=>{
+      h+=`<h2>${esc(c)}</h2><div class="card"><ul class="list">${s.grid[ci].map(r=>`<li>
+        <span class="pts p${r.pts}">${r.pts}</span>
+        <span class="grow"><span class="mut">${esc(r.name)}${r.me?" (toi)":""}</span><br><span class="ans ${r.ok?"":"x"}">${r.a?esc(r.a):"—"}</span>${r.why?`<br><span class="why">${esc(r.why)}</span>`:r.v?`<br><span class="why">${r.v} contestation${r.v>1?"s":""}</span>`:""}</span>
+        ${!r.me&&r.a?`<button class="sm ${r.mineVeto?"on":""}" data-a="veto" data-k="${esc(r.k)}" aria-label="Contester">👎${r.v?" "+r.v:""}</button>`:""}
+        ${host&&r.a&&norm(r.a)?`<button class="sm ${r.over?"on":""}" data-a="over" data-k="${esc(r.k)}" aria-label="${r.ok?"Refuser":"Accepter"}">${r.ok?"✕":"✓"}</button>`:""}
+      </li>`).join("")}</ul></div>`;
+    });
+    h+=`<h2>Points de la manche</h2><div class="card"><ul class="list">${tot.map(t=>`<li><span class="grow">${esc(t.name)}</span><b>+${t.pts}</b></li>`).join("")}</ul></div>`;
+    h+=host?`<button class="pri full" data-a="validate">✅ Valider la correction</button>`:`<div class="note">${esc(s.host)} valide la correction quand tout le monde est d'accord.</div>`;
+  }
+  if(s.phase==="scores"){
+    const L=s.last,ranked=s.players.slice().sort((a,b)=>b.score-a.score),medal=["🥇","🥈","🥉"];
+    h+=`<h2>🏆 Classement après ${s.round} manche${s.round>1?"s":""}</h2><div class="card"><ul class="list">${ranked.map((p,i)=>{const lp=L&&L.list.find(x=>x.name===p.name);
+      return `<li><span class="rank">${medal[i]||i+1}</span><span class="grow"><b>${esc(p.name)}</b>${p.me?" (toi)":""}${lp?` <span class="mut">+${lp.pts} (${esc(L.letter)})</span>`:""}</span><b>${p.score} pts</b></li>`}).join("")}</ul></div>`;
+    h+=host?`<button class="pri full" data-a="next">🎲 Manche suivante</button><div class="btns"><button class="sm" data-a="lobby">Changer les catégories (remet à zéro)</button></div>`:`<div class="note">${esc(s.host)} va lancer la manche suivante.</div>`;
+  }
+  h+=host?`<div class="btns" style="margin-top:24px"><button class="sm" data-a="homeh">← Accueil</button><button class="sm danger" data-a="end">Terminer la partie</button></div>`
+    :`<p style="margin-top:24px"><button class="sm" data-a="leave">Quitter la partie</button></p>`;
+  app.innerHTML=h;
+  hostErr="";
+  if(host&&s.phase==="lobby"&&window.QRCode&&$("#qr")){try{new QRCode($("#qr"),{text:joinUrl(s.code),width:170,height:170})}catch(e){}}
+}
+
+/* ---------- Horloge ---------- */
+let lastBeep=0;
+setInterval(()=>{
+  document.querySelectorAll("[data-end]").forEach(el=>{
+    const end=+el.dataset.end;if(!end)return;
+    const left=end-Date.now();el.textContent=fmt(left);el.classList.toggle("bad",left<=10000);
+  });
+  const s=curState();
+  if(s&&s.phase==="play"&&!locked){
+    const el=$("#dyn [data-end]"),left=el?+el.dataset.end-Date.now():1;
+    if(left<=0){
+      locked=true;clearTimeout(sendT);send({t:"ans",round:s.round,a:myAns});
+      document.querySelectorAll("[data-ci]").forEach(i=>{i.disabled=true;i.blur()});
+      const b=$("#stopbtn");if(b){b.disabled=true;b.textContent="⏱ Temps écoulé, correction…"}
+      beep(440);
+    }
+  }
+  if(G&&G.phase==="play"&&!closing&&Date.now()>=G.endsAt){
+    closing=true;const r=G.round;
+    setTimeout(()=>{if(G&&G.phase==="play"&&G.round===r){G.phase="review";closing=false;changed()}},1500);
+  }
+},250);
+let onlineSig="";
+setInterval(()=>{if(!G)return;const sig=G.players.map(p=>online(p.id)?1:0).join("");if(sig!==onlineSig){onlineSig=sig;if(G.phase!=="play")render()}},5000);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)return;
+  nets.forEach(c=>{if(!c.connected){try{c.reconnect()}catch(e){}}});
+  if(P&&P.key&&!P.over)pHello();
+});
+
+(function boot(){
+  if(!window.mqtt||!window.crypto||!crypto.subtle){app.innerHTML=`<h1>🌍 Pays-Ville</h1><div class="card">Impossible de charger le module de connexion. Vérifie ta connexion Internet puis recharge la page.</div>`;return}
+  const code=(new URLSearchParams(location.search).get("p")||"").toUpperCase();
+  if(/^[A-Z0-9]{4}$/.test(code))joinScreen(code,true);else home();
+})();
+</script>
+</body>
+</html>
