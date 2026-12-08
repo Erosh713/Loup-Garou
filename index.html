@@ -709,8 +709,10 @@ function mayorCard(){
   }
   else if(m)b=`<p style="margin:0">Maire : <b>${esc(m.name)}</b> 🎖️</p><p class="mut" style="margin:6px 0 0">Sa voix compte double et il tranche les égalités.</p>`;
   else if(H.succ)b=`<p class="mut" style="margin:0">Le Maire est mort : il désigne son successeur (voir plus haut).</p>`;
-  else b=`<p class="mut" style="margin-top:0">Le premier jour, le village élit son Maire. Vote secret, on ne peut pas voter pour soi.</p>`+(busy?`<p class="mut" style="margin:0">Un vote d'élimination est en cours : termine-le d'abord.</p>`:`<div class="btns"><button class="pri" data-a="vmayor">🎖️ Lancer l'élection du Maire</button></div>`);
-  return `<h2>🎖️ Élection du Maire</h2><div class="card maire">${b}</div>`;
+  else if(H.skipMayor)b=`<p class="mut" style="margin-top:0">Élection passée pour cette partie.</p><div class="btns"><button data-a="vmayor">🎖️ Élire le Maire quand même</button></div>`;
+  else b=`<p class="mut" style="margin-top:0">À faire en premier, le premier jour : le village élit son Maire. Vote secret, on ne peut pas voter pour soi.</p>`+(busy?`<p class="mut" style="margin:0">Un vote d'élimination est en cours : termine-le d'abord.</p>`:`<div class="btns"><button class="pri" data-a="vmayor">🎖️ Lancer l'élection du Maire</button></div>`);
+  const done=!!(m||H.succ);
+  return `<h2>Étape 1 · 🎖️ Élection du Maire${done?" ✅":H.skipMayor?" (passée)":""}</h2><div class="card maire">${b}</div>`;
 }
 function elimCard(){
   const v=H.vote,act=v&&v.kind!=="mayor",busy=v&&!act,alive=inPlay();
@@ -721,6 +723,8 @@ function elimCard(){
     b=onlyYou+voteList(r)+(tie?`<div class="note">Égalité entre ${leaders.map(x=>esc(x.name)).join(" et ")}. ${ma?(v.tieChoice?`🎖️ Le Maire ${esc(mname)} a choisi : <b>${esc(v.tieChoice)}</b>.`:`🎖️ Le Maire ${esc(mname)} tranche sur son téléphone…`):v.only?"Toujours à égalité : personne n'est éliminé.":"Sans Maire, on revote entre les ex æquo. Si l'égalité persiste, personne n'est éliminé."}</div>`:"")+
       `<div class="btns">${tie&&!ma?(v.only?`<button class="pri" data-a="vnone">✅ Confirmer : personne n'est éliminé</button>`:`<button class="pri" data-a="vrevote">Revoter entre ${leaders.map(x=>esc(x.name)).join(" et ")}</button><button data-a="vnone">Personne n'est éliminé</button>`):""}${(tie?(ma?(v.tieChoice?[v.tieChoice]:leaders.map(x=>x.name)):[]):[leaders[0]&&leaders[0].name]).filter(Boolean).map(n=>`<button class="pri" data-a="vkill" data-name="${esc(n)}">✅ Confirmer : éliminer ${esc(n)}</button>`).join("")}<button data-a="vagain">Nouveau vote</button><button class="sm" data-a="vdone">Fermer</button></div>`;
   }
+  else if(!H.mayor&&!H.succ&&!H.skipMayor)b=`<p class="mut" style="margin-top:0">Commence par l'étape 1 : l'élection du Maire. Le vote d'élimination se débloque dès que le Maire est élu.</p>
+      <div class="btns"><button class="sm" data-a="skipmayor">Jouer sans Maire</button></div>`;
   else{
     const crow=H.players.some(p=>p.role==="corbeau");
     b=`<p class="mut" style="margin-top:0">Chaque joueur vivant vote en secret pour éliminer quelqu'un. Personne, même pas toi, ne voit qui a voté pour qui.</p>
@@ -728,7 +732,7 @@ function elimCard(){
       ${busy?`<p class="mut" style="margin:0">L'élection du Maire est en cours : termine-la d'abord.</p>`:`<div class="btns"><button class="pri" data-a="vopen">☠️ Lancer le vote d'élimination</button></div>`}
       ${mayorAlive()?`<div class="mut" style="margin-top:8px">🎖️ La voix du Maire compte double.</div>`:""}`;
   }
-  return `<h2>☠️ Vote d'élimination</h2><div class="card elim">${b}</div>`;
+  return `<h2>Étape 2 · ☠️ Vote d'élimination</h2><div class="card elim">${b}</div>`;
 }
 actions.share=()=>{
   const url=joinUrl(H.code);
@@ -763,7 +767,7 @@ actions.deal=()=>{
   if(!c.loup){hostErr="Il faut au moins un Loup-Garou.";return renderHost()}
   const deck=shuffle(ORDER.flatMap(k=>Array(c[k]||0).fill(k)));
   H.players.forEach((p,i)=>{p.role=deck[i];p.alive=true;p.lover=false;p.revealed=false;p.pending=false;p.shot=false;p.ancienHit=false;p.foxLost=false});
-  H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
+  H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.skipMayor=false;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
   H.phase="game";H.night=0;H.day=false;H.showQR=false;hostNote="";changed();
 };
 actions.give=d=>{
@@ -857,10 +861,11 @@ setInterval(()=>{
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=660;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);o.start();o.stop(a.currentTime+1.2)}catch(e){}if(navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}}
 actions.night=()=>{H.night++;H.day=false;hostNote="";changed();window.scrollTo({top:0,behavior:"smooth"})};
 actions.daytoggle=()=>{H.day=!H.day;changed()};
+actions.skipmayor=()=>{H.skipMayor=true;changed()};
 actions.again=()=>{
   if(!confirm("Relancer une partie avec les mêmes joueurs ?"))return;
   H.players.forEach(p=>{p.role=null;p.alive=true;p.lover=false;p.revealed=false;p.pending=false;p.shot=false;p.ancienHit=false;p.foxLost=false});
-  H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
+  H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.skipMayor=false;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
   H.phase="lobby";H.night=0;H.showQR=true;hostNote="";changed();
 };
 actions.end=()=>{
