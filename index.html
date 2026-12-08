@@ -1027,7 +1027,7 @@ function renderPlayer(){
 }
 /* ---------------- VUE DU VILLAGE (joueurs) ---------------- */
 const vbtn=document.getElementById("vbtn"),vinfo=document.getElementById("vinfo");
-const VHINT="Touche une maison marquée 🪦 pour voir qui y vivait.";
+const VHINT="Touche une maison barrée d'une croix rouge pour voir qui y vivait.";
 function viewOff(){document.body.classList.remove("canview","vview");vbtn.textContent="🏘️ Village";vbtn.setAttribute("aria-pressed","false")}
 vbtn.addEventListener("click",()=>{
   const on=!document.body.classList.contains("vview");
@@ -1041,7 +1041,7 @@ function renderVillage(s){
   let g="";
   (s.houses||[]).forEach((name,i)=>{
     const h=VHOUSES[i],d=dead[name];if(!h||!d)return;
-    g+=`<g class="hs" data-n="${esc(name)}" transform="translate(${h.x.toFixed(0)} ${h.y.toFixed(0)})"><circle r="26" fill="transparent"/><circle class="mk" r="15" fill="rgba(255,70,50,.35)"/><text y="6" text-anchor="middle" font-size="17">🪦</text></g>`;
+    g+=`<g class="hs" data-n="${esc(name)}" transform="translate(${h.x.toFixed(0)} ${h.y.toFixed(0)})"><circle r="26" fill="transparent"/><circle class="mk" r="17" fill="rgba(255,60,40,.28)"/><g filter="url(#chalk)" fill="none" stroke="#ff3b2b" stroke-linecap="round"><path d="M-14 -12 Q-2 0 14 13" stroke-width="4.6"/><path d="M13 -13 Q3 -2 -13 13" stroke-width="4.6"/><path d="M-12 -9 Q0 2 12 15" stroke-width="1.8" opacity=".6"/><path d="M15 -11 Q4 0 -11 15" stroke-width="1.8" opacity=".6"/></g></g>`;
   });
   hit.innerHTML=g;
   if(document.body.classList.contains("vview")&&!g)vinfo.textContent="Personne n'est encore mort : aucune maison n'est marquée.";
