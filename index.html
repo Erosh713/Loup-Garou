@@ -723,6 +723,8 @@ function elimCard(){
     b=onlyYou+voteList(r)+(tie?`<div class="note">Égalité entre ${leaders.map(x=>esc(x.name)).join(" et ")}. ${ma?(v.tieChoice?`🎖️ Le Maire ${esc(mname)} a choisi : <b>${esc(v.tieChoice)}</b>.`:`🎖️ Le Maire ${esc(mname)} tranche sur son téléphone…`):v.only?"Toujours à égalité : personne n'est éliminé.":"Sans Maire, on revote entre les ex æquo. Si l'égalité persiste, personne n'est éliminé."}</div>`:"")+
       `<div class="btns">${tie&&!ma?(v.only?`<button class="pri" data-a="vnone">✅ Confirmer : personne n'est éliminé</button>`:`<button class="pri" data-a="vrevote">Revoter entre ${leaders.map(x=>esc(x.name)).join(" et ")}</button><button data-a="vnone">Personne n'est éliminé</button>`):""}${(tie?(ma?(v.tieChoice?[v.tieChoice]:leaders.map(x=>x.name)):[]):[leaders[0]&&leaders[0].name]).filter(Boolean).map(n=>`<button class="pri" data-a="vkill" data-name="${esc(n)}">✅ Confirmer : éliminer ${esc(n)}</button>`).join("")}<button data-a="vagain">Nouveau vote</button><button class="sm" data-a="vdone">Fermer</button></div>`;
   }
+  else if(!H.night)b=`<p class="mut" style="margin:0">Le premier vote d'élimination aura lieu au réveil du village, après la première nuit.</p>`;
+  else if(H.elimDone===H.night)b=`<p style="margin:0">✅ Le vote d'élimination de ce jour est terminé.</p><p class="mut" style="margin:6px 0 0">Le prochain vote se débloque après la nuit ${H.night+1}.</p>`;
   else if(!H.mayor&&!H.succ&&!H.skipMayor)b=`<p class="mut" style="margin-top:0">Commence par l'étape 1 : l'élection du Maire. Le vote d'élimination se débloque dès que le Maire est élu.</p>
       <div class="btns"><button class="sm" data-a="skipmayor">Jouer sans Maire</button></div>`;
   else{
@@ -732,7 +734,7 @@ function elimCard(){
       ${busy?`<p class="mut" style="margin:0">L'élection du Maire est en cours : termine-la d'abord.</p>`:`<div class="btns"><button class="pri" data-a="vopen">☠️ Lancer le vote d'élimination</button></div>`}
       ${mayorAlive()?`<div class="mut" style="margin-top:8px">🎖️ La voix du Maire compte double.</div>`:""}`;
   }
-  return `<h2>Étape 2 · ☠️ Vote d'élimination</h2><div class="card elim">${b}</div>`;
+  return `<h2>Étape 2 · ☠️ Vote d'élimination${H.night&&H.elimDone===H.night&&!act?" ✅":""}</h2><div class="card elim">${b}</div>`;
 }
 actions.share=()=>{
   const url=joinUrl(H.code);
@@ -767,7 +769,7 @@ actions.deal=()=>{
   if(!c.loup){hostErr="Il faut au moins un Loup-Garou.";return renderHost()}
   const deck=shuffle(ORDER.flatMap(k=>Array(c[k]||0).fill(k)));
   H.players.forEach((p,i)=>{p.role=deck[i];p.alive=true;p.lover=false;p.revealed=false;p.pending=false;p.shot=false;p.ancienHit=false;p.foxLost=false});
-  H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.skipMayor=false;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
+  H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.skipMayor=false;H.elimDone=-1;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
   H.phase="game";H.night=0;H.day=false;H.showQR=false;hostNote="";changed();
 };
 actions.give=d=>{
@@ -814,7 +816,7 @@ actions.foxlost=()=>{const f=H.players.find(p=>p.alive&&p.role==="renard");if(!f
 actions.winrule=d=>{H.simpleWin=d.v==="1";changed()};
 actions.shoot=d=>{if(P||(H&&H.preview&&(H.hunts||[])[0]===H.preview&&!d.host))pSend({t:"shoot",name:d.name});else doShoot(d.name)};
 actions.vopen=()=>{
-  if(H.vote)return;
+  if(H.vote||!H.night||H.elimDone===H.night)return;
   const c=$("#crow");
   if(H.players.filter(canVote).length<2){hostErr="Il faut au moins 2 joueurs qui peuvent voter.";return renderHost()}
   H.vote={kind:"elim",open:true,votes:{},crow:c&&c.value?c.value:null};H.lastResult=null;hostNote="";changed();
@@ -829,13 +831,13 @@ actions.vclose=()=>{H.vote.open=false;changed()};
 actions.vcancel=()=>{H.vote=null;changed()};
 actions.vagain=()=>{H.vote={kind:H.vote.kind,open:true,votes:{},crow:H.vote.crow};changed()};
 actions.vrevote=()=>{const r=tally(),top=r.length?r[0].n:0;H.vote={kind:H.vote.kind,open:true,votes:{},crow:H.vote.crow,only:r.filter(x=>x.n===top).map(x=>x.name)};changed()};
-actions.vnone=()=>{H.lastResult={kind:H.vote.kind,list:tally(),out:null,none:true};H.vote=null;hostNote=H.lastResult.kind==="mayor"?"Pas de Maire élu.":"Égalité : personne n'est éliminé.";changed()};
+actions.vnone=()=>{if(H.vote.kind!=="mayor")H.elimDone=H.night;H.lastResult={kind:H.vote.kind,list:tally(),out:null,none:true};H.vote=null;hostNote=H.lastResult.kind==="mayor"?"Pas de Maire élu.":"Égalité : personne n'est éliminé.";changed()};
 actions.vdone=()=>{H.vote=null;changed()};
 actions.vkill=d=>{
   const p=H.players.find(x=>x.name===d.name&&x.alive);if(!p)return;
   if(p.role==="idiot"&&!p.revealed){p.revealed=true;hostNote="🤪 "+p.name+" était l'Idiot du village : il reste en vie mais ne vote plus.";}
   else{hostNote="☠️ Le village a éliminé "+p.name+". "+kill(p,true);announce()}
-  H.lastResult={kind:"elim",list:tally(),out:p.name,idiot:p.role==="idiot"&&p.alive};H.vote=null;changed();
+  H.lastResult={kind:"elim",list:tally(),out:p.name,idiot:p.role==="idiot"&&p.alive};H.vote=null;H.elimDone=H.night;changed();
 };
 actions.announce=()=>{announce();hostNote="📢 Les morts ont été annoncés à tous les joueurs.";changed()
 };
@@ -865,7 +867,7 @@ actions.skipmayor=()=>{H.skipMayor=true;changed()};
 actions.again=()=>{
   if(!confirm("Relancer une partie avec les mêmes joueurs ?"))return;
   H.players.forEach(p=>{p.role=null;p.alive=true;p.lover=false;p.revealed=false;p.pending=false;p.shot=false;p.ancienHit=false;p.foxLost=false});
-  H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.skipMayor=false;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
+  H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.skipMayor=false;H.elimDone=-1;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
   H.phase="lobby";H.night=0;H.showQR=true;hostNote="";changed();
 };
 actions.end=()=>{
