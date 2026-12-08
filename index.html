@@ -3,65 +3,173 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1222">
+<meta name="theme-color" content="#04050b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Patrick+Hand&family=Patrick+Hand+SC&display=swap" rel="stylesheet">
 <title>Loup-Garou</title>
 <style>
-:root{--bg:#0f1222;--card:#1a1e35;--line:#2b3052;--txt:#eef0ff;--mut:#9aa0c3;--acc:#e0b45a;--red:#e2574c;--green:#4fbf8a}
+:root{--bg:#020203;--card:rgba(13,14,19,.74);--line:rgba(236,234,226,.22);--chalk:#ecebe4;--txt:#f1efe8;--mut:#aeacb6;--acc:#ecdfb0;--red:#ff7a6b;--green:#7fd8a6;--btn:rgba(40,42,49,.92)}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent;line-height:1.5}
-main{max-width:560px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:26px;margin:8px 0 2px}
-h2{font-size:18px;margin:26px 0 8px}
-.mut{color:var(--mut);font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
-button{font:inherit;color:var(--txt);background:#252a48;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
-button.pri{background:var(--acc);color:#1b1407;border-color:var(--acc);font-weight:600}
-button.sm{padding:6px 11px;font-size:14px}
-button.full{width:100%}
+html{background:var(--bg)}
+body{margin:0;font-family:"Patrick Hand",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent;line-height:1.4;overflow-x:hidden;min-height:100vh;min-height:100dvh}
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(60px + env(safe-area-inset-bottom));transition:opacity .7s ease}
+h1{font-family:"Cabin Sketch",cursive;font-weight:700;font-size:34px;letter-spacing:.03em;margin:8px 0 2px;text-shadow:0 0 18px rgba(236,230,205,.22)}
+h2{font-family:"Patrick Hand SC",cursive;font-weight:400;font-size:21px;letter-spacing:.05em;margin:26px 0 8px}
+.mut{color:var(--mut);font-size:16px}
+b{font-weight:700;letter-spacing:.01em}
+
+/* --- Panneaux à la craie --- */
+.card{position:relative;background:var(--card);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);border:0;border-radius:18px 14px 19px 13px/14px 19px 13px 18px;padding:16px;margin:14px 0}
+.card::before{content:"";position:absolute;inset:0;border:1.6px solid rgba(236,234,226,.55);border-radius:inherit;filter:url(#chalk);pointer-events:none}
+.card[style*="border-color"]::before{border-color:var(--acc)}
+
+/* --- Boutons à la craie --- */
+button{position:relative;isolation:isolate;font-family:"Patrick Hand SC",cursive;font-size:20px;letter-spacing:.07em;color:var(--txt);background:var(--btn);border:0;border-radius:17px 13px 18px 12px/13px 18px 12px 17px;padding:12px 16px;cursor:pointer;transition:transform .12s ease,background-color .2s ease;touch-action:manipulation}
+button::before{content:"";position:absolute;inset:0;border:2.4px solid var(--chalk);border-radius:inherit;outline:1.4px solid rgba(236,235,228,.32);outline-offset:-6px;filter:url(#chalk);pointer-events:none}
+button:active{transform:scale(.97)}
+button.full{display:block;width:calc(100% - 64px);margin-left:32px;margin-right:32px}
+button.full::after{content:"";position:absolute;top:50%;left:-30px;right:-30px;height:22px;margin-top:-11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpath d='M3 3 L17 11 L3 19 Z' fill='none' stroke='%23ecebe4' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E") left center/20px 22px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpath d='M17 3 L3 11 L17 19 Z' fill='none' stroke='%23ecebe4' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E") right center/20px 22px no-repeat;filter:url(#chalk);opacity:0;transform:scaleX(.92);transition:opacity .2s ease,transform .25s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+button.full.pri::after,button.full:focus-visible::after{opacity:1;transform:none}
+@media (hover:hover){button.full:hover::after{opacity:1;transform:none}}
+button.pri{background:rgba(62,64,74,.95);color:#fff}
+button.pri:not(.full){background:#e9e6da;color:#15161a}
+button.sm{padding:6px 12px;font-size:16px}
+button.sm::before{border-width:1.8px;outline:0}
 button.danger{color:var(--red)}
-input,select{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#11152b;color:var(--txt)}
-select.sm{width:auto;padding:6px 8px;font-size:14px}
+button:focus-visible{outline:0}
+button:focus-visible::before{border-color:var(--acc)}
+
+input,select{font:inherit;font-size:19px;width:100%;padding:12px 14px;border-radius:14px 11px 15px 10px/11px 15px 10px 14px;border:1.8px solid rgba(236,234,226,.5);background:rgba(8,9,13,.7);color:var(--txt)}
+input:focus,select:focus{outline:0;border-color:var(--acc)}
+input::placeholder{color:#7f7e88}
+select.sm{width:auto;padding:6px 8px;font-size:16px}
 .list{list-style:none;padding:0;margin:0}
-.list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
 .list li:last-child{border-bottom:0}
-.dot{width:9px;height:9px;border-radius:50%;background:#555b80;flex:none}
-.dot.on{background:var(--green)}
+.dot{width:9px;height:9px;border-radius:50%;background:#555866;flex:none}
+.dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
 .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list li{flex-wrap:wrap;row-gap:6px}
+.list li .grow{white-space:normal;overflow-wrap:anywhere;min-width:96px}
+.list li button.sm{padding:4px 9px;font-size:15px}
+.list li select.sm{max-width:60%}
 .dead .grow{opacity:.45;text-decoration:line-through}
-.code{font-size:44px;letter-spacing:10px;font-weight:700;text-align:center;color:var(--acc);margin:4px 0}
-.err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
-.note{background:#2a2440;border:1px solid #4a3f75;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
-.win{background:#20382c;border-color:#3f7a5c}
-.status{background:#3a2a1c;border:1px solid #7a5a2a;border-radius:10px;padding:8px 12px;font-size:14px;margin:10px 0}
+.nightbar{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:3;margin:10px 0 4px;padding:10px 14px;text-align:center;font-family:"Cabin Sketch",cursive;font-weight:700;font-size:26px;letter-spacing:.06em;color:var(--acc);background:rgba(20,6,6,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1.6px solid rgba(236,223,176,.45);border-radius:16px 12px 17px 11px/12px 17px 11px 16px;text-shadow:0 0 16px rgba(236,223,176,.3)}
+.code{font-family:"Cabin Sketch",cursive;font-size:48px;letter-spacing:10px;font-weight:700;text-align:center;color:var(--acc);margin:4px 0;text-shadow:0 0 20px rgba(236,223,176,.3)}
+.err{color:var(--red);font-size:16px;min-height:20px;margin-top:8px;text-align:center}
+.note,.status{position:relative;background:rgba(26,22,38,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1.5px dashed rgba(236,234,226,.4);border-radius:14px;padding:10px 12px;margin:10px 0;font-size:17px}
+.win{background:rgba(22,48,36,.8);border-color:rgba(127,216,166,.6)}
+.status{background:rgba(48,32,18,.8);border-color:rgba(236,200,140,.55);font-size:16px}
 .steps{margin:0;padding-left:22px}
 .steps li{padding:6px 0}
 .reveal{min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer}
 .reveal .s{display:none}
-.reveal.show .s{display:block}
+.reveal.show .s{display:block;animation:flip .35s cubic-bezier(.2,.7,.2,1)}
 .reveal.show .h{display:none}
+@keyframes flip{from{opacity:0;transform:scale(.94)}}
 .big{font-size:72px;line-height:1.1}
-.rname{font-size:28px;font-weight:700;margin:8px 0}
+.rname{font-family:"Cabin Sketch",cursive;font-size:32px;font-weight:700;margin:8px 0}
 #qr{display:flex;justify-content:center;margin:12px 0}
 #qr img,#qr canvas{background:#fff;padding:8px;border-radius:8px}
-.tot{text-align:right;font-size:14px;margin-top:6px}
+.tot{text-align:right;font-size:16px;margin-top:6px}
 .bad{color:var(--red)}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .btns>button{flex:1}
-button.i{padding:2px 9px;font-size:13px;border-radius:99px;color:var(--mut);flex:none}
-.list li.info{display:block;font-size:14px;color:var(--mut);padding:0 0 12px 34px}
+button.i{padding:1px 10px;font-size:15px;border-radius:99px;color:var(--mut);flex:none}
+.list li.info{display:block;font-size:16px;color:var(--mut);padding:0 0 12px 34px}
 details summary{cursor:pointer}
 #qr{cursor:zoom-in}
 .zoom{position:fixed;inset:0;z-index:50;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:zoom-out;padding:16px}
 .zoom .zc{font-size:52px;font-weight:700;letter-spacing:12px}
 .zoom .zh{font-size:15px;color:#555}
-.popup{position:fixed;inset:0;z-index:60;background:rgba(8,10,22,.93);display:flex;align-items:center;justify-content:center;padding:20px}
-.pbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 20px;text-align:center;max-width:420px;width:100%}
+.popup{position:fixed;inset:0;z-index:60;background:rgba(4,3,6,.88);display:flex;align-items:center;justify-content:center;padding:20px;animation:fade .3s ease}
+@keyframes fade{from{opacity:0}}
+.pbox{position:relative;background:rgba(18,18,24,.96);border-radius:22px 17px 23px 16px/17px 23px 16px 22px;padding:26px 20px;text-align:center;max-width:420px;width:100%;animation:pop .4s cubic-bezier(.2,.7,.2,1)}
+@keyframes pop{from{opacity:0;transform:scale(.92) translateY(10px)}}
+.pbox::before{content:"";position:absolute;inset:0;border:2.2px solid var(--chalk);border-radius:inherit;filter:url(#chalk);pointer-events:none}
 .pbox .big{font-size:80px}
-.pbox h2{margin:10px 0 6px;font-size:24px}
-.pbox.win{border-color:var(--green)}.pbox.lose{border-color:var(--red)}
+.pbox h2{font-family:"Cabin Sketch",cursive;font-weight:700;margin:10px 0 6px;font-size:28px}
+.pbox.win::before{border-color:var(--green)}.pbox.lose::before{border-color:var(--red)}
+
+/* --- Accueil --- */
+.title{text-align:center;margin:13vh 0 7vh}
+.title .t{font-family:"Cabin Sketch",cursive;font-weight:700;font-size:64px;line-height:.92;letter-spacing:.05em;text-transform:uppercase;color:#f4f2ea;text-shadow:0 0 24px rgba(236,230,205,.28),0 2px 0 rgba(0,0,0,.6)}
+.title .s{font-family:"Patrick Hand SC",cursive;color:var(--mut);letter-spacing:.22em;font-size:15px;margin-top:14px}
+.menu{display:flex;flex-direction:column;gap:18px}
+.menu .c{margin:-12px 0 0;text-align:center}
+.joinbox{display:flex;flex-direction:column;gap:14px;margin:0 32px}
+.joinbox button.full{width:100%;margin:0}
+.joinbox input{text-align:center;letter-spacing:.3em;text-transform:uppercase;font-size:24px}
+
+/* --- Scène : ciel, lune, nuages, village --- */
+#scene{position:fixed;top:0;bottom:0;left:50%;width:min(100vw,480px);transform:translateX(-50%);overflow:hidden;z-index:0;background:#04050b;pointer-events:none}
+#scene>div{position:absolute;inset:0}
+#village{z-index:1;transform:translateY(22%) scale(.48);opacity:0;filter:blur(6px);transition:transform 3s cubic-bezier(.3,0,.12,1) .1s,opacity 1.5s ease .35s,filter 2.4s ease .35s}
+#village svg{position:absolute;inset:-4%;width:108%;height:108%;display:block;animation:breathe 26s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scale(1.05) rotate(.7deg)}}
+#village .tint{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 42%,rgba(200,40,24,.16),rgba(70,4,4,.62) 85%)}
+#sky{z-index:2;transition:transform 2.5s cubic-bezier(.65,0,.3,1)}
+.sky-n,.sky-r,.stars{position:absolute;inset:0}
+.sky-n{background:linear-gradient(180deg,#03040a 0%,#0a0f22 45%,#1b213d 100%)}
+.sky-r{background:linear-gradient(180deg,#0c0102 0%,#3a0507 48%,#8a170f 100%);opacity:0;transition:opacity 1.6s ease .35s}
+.stars{transition:opacity 1.2s ease}
+.stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:tw 4s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.25}to{opacity:.95}}
+.moon{position:absolute;left:50%;top:13%;width:150px;height:150px;margin-left:-75px;border-radius:50%;box-shadow:0 0 60px 12px rgba(236,231,206,.22),0 0 180px 50px rgba(190,205,255,.07);transition:transform 2.6s cubic-bezier(.2,.7,.2,1),opacity 2.2s ease,box-shadow 1.6s ease}
+.mw,.mr{position:absolute;inset:0;border-radius:50%}
+.mw{background:radial-gradient(circle at 33% 30%,rgba(60,55,40,.13) 0 9%,transparent 10%),radial-gradient(circle at 63% 57%,rgba(60,55,40,.15) 0 13%,transparent 14%),radial-gradient(circle at 44% 73%,rgba(60,55,40,.1) 0 6%,transparent 7%),radial-gradient(circle at 72% 30%,rgba(60,55,40,.09) 0 5%,transparent 6%),radial-gradient(circle at 40% 35%,#fffdf2,#e9e4cd 60%,#b8b29a)}
+.mr{background:radial-gradient(circle at 33% 30%,rgba(40,0,0,.2) 0 9%,transparent 10%),radial-gradient(circle at 63% 57%,rgba(40,0,0,.22) 0 13%,transparent 14%),radial-gradient(circle at 44% 73%,rgba(40,0,0,.16) 0 6%,transparent 7%),radial-gradient(circle at 72% 30%,rgba(40,0,0,.14) 0 5%,transparent 6%),radial-gradient(circle at 40% 35%,#ff7559,#c8261b 58%,#650c08);opacity:0;transition:opacity 1.5s ease}
+#clouds{z-index:3;transition:transform 2s cubic-bezier(.55,0,.8,.2),opacity 1.7s ease .1s}
+.cl{position:absolute;left:var(--x);top:var(--y);width:var(--w);opacity:.42;transition:transform 2.8s cubic-bezier(.2,.7,.2,1),opacity 2.4s ease}
+.cl svg{display:block;width:100%;height:auto;animation:drift var(--d) ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(-7%)}to{transform:translateX(7%)}}
+.cl circle,.cl rect{fill:#8d93ad;transition:fill 1.6s ease .2s}
+.cl.fl,.cl.fr{opacity:.62}.cl.fm{transform:translateY(120%) scale(1.3);opacity:0}
+#scene.far .cl{opacity:.75}
+.vig{z-index:4;background:radial-gradient(ellipse 90% 75% at 50% 45%,transparent 50%,rgba(0,0,0,.62))}
+
+#scene.far .moon{transform:translateY(70px) scale(.88);opacity:.25}
+#scene.far .cl.fl{transform:translateX(62%)}
+#scene.far .cl.fr{transform:translateX(-62%)}
+#scene.far .cl.fm{transform:none;opacity:1}
+#scene.red .sky-r{opacity:1}
+#scene.red .stars{opacity:.2}
+#scene.red .mr{opacity:1}
+#scene.red .moon{box-shadow:0 0 70px 18px rgba(225,45,28,.5),0 0 220px 70px rgba(160,18,8,.28)}
+#scene.red .cl circle,#scene.red .cl rect{fill:#6b2422}
+#scene.village #sky{transform:translateY(-108%)}
+#scene.village #clouds{transform:scale(2.6);opacity:0}
+#scene.village #village{transform:none;opacity:1;filter:none}
+#scene.instant,#scene.instant *{transition:none!important}
+
+/* Entrées de l'interface */
+#app>*,.menu>*{transition:opacity .6s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+body.intro #app>*,body.intro .menu>*{opacity:0;transform:translateY(12px)}
+.menu>*:nth-child(1){transition-delay:.15s}.menu>*:nth-child(2){transition-delay:.25s}.menu>*:nth-child(3){transition-delay:.35s}.menu>*:nth-child(4){transition-delay:.45s}.menu>*:nth-child(5){transition-delay:.55s}
+body.intro .title{transform:translateY(12px) scale(.97);filter:blur(4px)}
+.title{transition:opacity 1s ease,transform 1.1s cubic-bezier(.2,.7,.2,1),filter 1s ease}
+body.cine main{opacity:0;pointer-events:none}
+#skip{position:fixed;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;text-align:center;font-family:"Patrick Hand SC",cursive;letter-spacing:.2em;font-size:14px;color:rgba(236,234,226,.55);opacity:0;transition:opacity .5s ease;pointer-events:none}
+body.cine #skip{opacity:1;transition-delay:1s}
+
+@media (prefers-reduced-motion:reduce){
+  #scene *,#app>*,.menu>*,.title{transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="cloudy" x="-20%" y="-30%" width="140%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16"/><feGaussianBlur stdDeviation="2.2"/></filter>
+</svg>
+<div id="scene" class="far" aria-hidden="true">
+  <div id="village"></div>
+  <div id="sky"><div class="sky-n"></div><div class="sky-r"></div><div class="stars"></div><div class="moon"><div class="mw"></div><div class="mr"></div></div></div>
+  <div id="clouds"></div>
+  <div class="vig"></div>
+</div>
+<div id="skip">touche pour passer</div>
 <main id="app"></main>
 <script src="lib/mqtt.min.js"></script>
 <script>window.mqtt||document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"><\/script>')</script>
@@ -146,22 +254,23 @@ app.addEventListener("change",e=>{
   if(s&&H)pending[s.dataset.pending]=s.value;
 });
 
+let homeJoin=false;
 function home(msg){
-  H=null;P=null;
-  const h=load("lg-host");
+  H=null;P=null;setScene("sky");
+  const h=load("lg-host"),j=homeJoin||!!msg;
   app.innerHTML=`
-  <h1>🐺 Loup-Garou</h1>
-  <p class="mut">Le meneur crée la partie, les joueurs la rejoignent sur leur téléphone avec le code.</p>
-  ${h?`<div class="card"><p style="margin-top:0">Partie en cours : <b>${esc(h.code)}</b> (${h.players.length} joueurs)</p><button class="pri full" data-a="resume">Reprendre comme meneur</button></div>`:""}
-  <div class="card"><button class="${h?"":"pri "}full" data-a="create">Créer une nouvelle partie (meneur)</button></div>
-  <div class="card">
-    <p style="margin-top:0">Rejoindre une partie</p>
-    <input id="code" placeholder="Code à 4 caractères" maxlength="4" autocapitalize="characters" autocomplete="off">
-    <div style="height:10px"></div>
-    <button class="full" data-a="joincode">Rejoindre</button>
+  <div class="title"><div class="t">Loup<br>Garou</div><div class="s">la nuit tombe sur le village</div></div>
+  <div class="menu">
+    ${h?`<button class="pri full" data-a="resume">Reprendre la partie ${esc(h.code)}</button><p class="mut c">${h.players.length} joueur${h.players.length>1?"s":""} · tu es le meneur</p>`:""}
+    <button class="${h||j?"":"pri "}full" data-a="create">Nouvelle partie</button>
+    <button class="full" data-a="showjoin">Rejoindre une partie</button>
+    ${j?`<div class="joinbox"><input id="code" placeholder="Code" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Code à 4 caractères donné par le meneur">
+    <button class="pri full" data-a="joincode">Entrer</button></div>`:""}
     <div class="err" id="err">${msg?esc(msg):""}</div>
   </div>`;
+  const c=$("#code");if(c)c.addEventListener("keydown",e=>{if(e.key==="Enter")actions.joincode()});
 }
+actions.showjoin=()=>{homeJoin=!homeJoin;home();const c=$("#code");if(c)c.focus()};
 actions.create=()=>{const h=load("lg-host");if(h&&!confirm("Remplacer la partie en cours ?"))return;unstore("lg-host");startHost(null)};
 actions.resume=()=>startHost(load("lg-host"));
 actions.joincode=()=>{
@@ -169,6 +278,94 @@ actions.joincode=()=>{
   if(!/^[A-Z0-9]{4}$/.test(c)){$("#err").textContent="Entre le code à 4 caractères donné par le meneur.";return}
   joinScreen(c,false);
 };
+
+/* ---------------- DÉCOR ANIMÉ ---------------- */
+const scene=document.getElementById("scene");
+const REDUCE=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scn={mode:null,lobby:false,introDone:false,cine:null,queued:null};
+(function buildScene(){
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+  const R=(a,b)=>a+rnd()*(b-a);
+  // Étoiles
+  let st="";for(let i=0;i<70;i++)st+=`<i style="left:${R(0,100).toFixed(1)}%;top:${R(0,62).toFixed(1)}%;opacity:${R(.2,.9).toFixed(2)};animation-delay:-${R(0,4).toFixed(1)}s;${rnd()<.15?"width:3px;height:3px;":""}"></i>`;
+  scene.querySelector(".stars").innerHTML=st;
+  // Nuages
+  const cloud=(n)=>{let c="";for(let i=0;i<n;i++){const x=R(30,170),y=R(42,62),r=R(16,34);c+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}"/>`}
+    return `<svg viewBox="0 0 200 100"><g filter="url(#cloudy)" opacity=".9">${c}<rect x="35" y="58" width="130" height="18" rx="9"/></g></svg>`};
+  const C=[
+    ["-30%","52%","95%",34,""],["48%","40%","90%",41,""],["-20%","68%","80%",29,""],["40%","74%","85%",37,""],["10%","28%","55%",46,""],
+    ["-48%","8%","120%",31,"fl"],["38%","14%","120%",36,"fr"],["-15%","30%","130%",28,"fm"],["-55%","60%","120%",33,"fl"],["45%","58%","120%",38,"fr"]
+  ];
+  scene.querySelector("#clouds").innerHTML=C.map(([x,y,w,d,k])=>`<div class="cl ${k}" style="--x:${x};--y:${y};--w:${w};--d:${d}s">${cloud(6)}</div>`).join("");
+  // Village vu de haut
+  const W=400,Ht=860,cx=200,cy=440;let g="";
+  const tree=(x,y,r,dark)=>`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="${dark?"#0c140f":"#13201a"}" stroke="rgba(225,232,210,.22)" stroke-width="1.2"/><circle cx="${(x-r*.3).toFixed(0)}" cy="${(y-r*.3).toFixed(0)}" r="${(r*.4).toFixed(1)}" fill="rgba(160,190,150,.08)"/>`;
+  g+=`<rect width="${W}" height="${Ht}" fill="#161b17"/>`;
+  // Champs
+  const field=(x,y,w,h,a)=>{let l="";for(let i=6;i<w;i+=7)l+=`<line x1="${i}" y1="3" x2="${i}" y2="${h-3}"/>`;return `<g transform="translate(${x} ${y}) rotate(${a})"><rect width="${w}" height="${h}" fill="#1e231b" stroke="rgba(225,225,205,.2)"/><g stroke="rgba(200,195,160,.13)" stroke-width="1.4">${l}</g></g>`};
+  g+=field(40,120,90,70,-8)+field(270,140,95,80,6)+field(30,640,100,75,5)+field(268,650,92,70,-7);
+  // Chemins
+  const paths=["M200 -20 C 190 160, 230 300, 200 440 S 180 700, 210 880","M-20 470 C 90 450, 140 430, 200 440 S 320 410, 420 380","M200 440 C 250 520, 300 560, 380 640"];
+  g+=`<g fill="none" stroke-linecap="round" filter="url(#chalk)">${paths.map(d=>`<path d="${d}" stroke="rgba(228,222,200,.24)" stroke-width="30"/>`).join("")}${paths.map(d=>`<path d="${d}" stroke="#2a2822" stroke-width="25"/>`).join("")}</g>`;
+  // Place du village et puits
+  g+=`<g filter="url(#chalk)"><circle cx="${cx}" cy="${cy}" r="62" fill="#2a2822" stroke="rgba(228,222,200,.4)" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="13" fill="#0d0e10" stroke="rgba(236,234,226,.7)" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="7" fill="#05070a"/></g>`;
+  // Maisons
+  const roofs=[["#3e2a24","#33221d"],["#2f3139","#272930"],["#463527","#3a2b20"],["#35262b","#2c2024"]];
+  const house=(x,y,a,s)=>{const [ra,rb]=roofs[Math.floor(rnd()*roofs.length)],w=36*s,h=26*s;
+    return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${a.toFixed(0)})"><rect x="${-w/2+5}" y="${-h/2+5}" width="${w}" height="${h}" fill="rgba(0,0,0,.45)"/><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h/2}" fill="${ra}"/><rect x="${-w/2}" y="0" width="${w}" height="${h/2}" fill="${rb}"/><g filter="url(#chalk)" fill="none" stroke="rgba(236,234,226,.6)" stroke-width="1.5"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}"/><line x1="${-w/2}" y1="0" x2="${w/2}" y2="0"/></g><rect x="${w/2-12*s}" y="${-h/2+3}" width="${6*s}" height="${6*s}" fill="#141414" stroke="rgba(236,234,226,.4)"/></g>`};
+  const spots=[];
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2+R(-.12,.12),d=R(98,128);spots.push([cx+Math.cos(a)*d,cy+Math.sin(a)*d*1.15,a*180/Math.PI+90,R(.9,1.15)])}
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.3,d=R(175,200);spots.push([cx+Math.cos(a)*d*.85,cy+Math.sin(a)*d*1.25,a*180/Math.PI+90,R(.8,1)])}
+  spots.forEach(([x,y,a,s])=>{g+=house(x,y,a,s)});
+  // Arbres dans le village
+  for(let i=0;i<26;i++){const a=R(0,Math.PI*2),d=R(150,250);g+=tree(cx+Math.cos(a)*d*.9,cy+Math.sin(a)*d*1.3,R(6,11))}
+  // Forêt sur les bords
+  for(let i=0;i<150;i++){let x,y;const side=rnd();
+    if(side<.3){x=R(-20,W+20);y=R(-20,95)}else if(side<.6){x=R(-20,W+20);y=R(Ht-110,Ht+20)}else if(side<.8){x=R(-20,42);y=R(0,Ht)}else{x=R(W-42,W+20);y=R(0,Ht)}
+    g+=tree(x,y,R(12,26),true)}
+  // Lanternes
+  let lan="";[[cx-48,cy-30],[cx+46,cy+34],[cx+30,cy-50],[cx-40,cy+48],[cx,cy-150],[cx+8,cy+170]].forEach(([x,y],i)=>{lan+=`<circle cx="${x}" cy="${y}" r="9" fill="rgba(255,180,90,.25)" style="animation:tw ${(1.6+i*.3).toFixed(1)}s ease-in-out infinite alternate"/><circle cx="${x}" cy="${y}" r="2.4" fill="#ffd38a"/>`});
+  g+=lan;
+  g+=`<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .06 0"/></filter><rect width="${W}" height="${Ht}" filter="url(#grain)"/>`;
+  scene.querySelector("#village").innerHTML=`<svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="xMidYMid slice">${g}</svg><div class="tint"></div>`;
+})();
+
+const themeMeta=document.querySelector('meta[name="theme-color"]');
+function finishIntro(){
+  if(scn.introDone)return;scn.introDone=true;
+  scene.classList.remove("far");document.body.classList.remove("intro");
+  if(scn.queued){const q=scn.queued;scn.queued=null;bloodNow(q)}
+}
+function playIntro(){
+  if(REDUCE){scene.classList.add("instant");finishIntro();requestAnimationFrame(()=>scene.classList.remove("instant"));return}
+  document.body.classList.add("intro");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>scene.classList.remove("far")));
+  setTimeout(finishIntro,1700);
+}
+function endCine(){
+  if(!scn.cine)return;scn.cine.forEach(clearTimeout);scn.cine=null;
+  scene.classList.add("red","village");document.body.classList.remove("cine");
+}
+function bloodNow(play){
+  themeMeta&&themeMeta.setAttribute("content","#1a0303");
+  if(!play){scene.classList.add("instant","red","village");requestAnimationFrame(()=>requestAnimationFrame(()=>scene.classList.remove("instant")));return}
+  document.body.classList.add("cine");
+  scene.classList.add("red");
+  scn.cine=[setTimeout(()=>scene.classList.add("village"),1700),setTimeout(endCine,4600)];
+  if(navigator.vibrate)try{navigator.vibrate([60,80,120])}catch(e){}
+}
+function setScene(mode,key,lobby){
+  if(mode!=="blood"){
+    if(scn.mode==="blood"){endCine();scene.classList.remove("village","red");themeMeta&&themeMeta.setAttribute("content","#04050b")}
+    scn.mode="sky";scn.lobby=!!lobby;return;
+  }
+  if(scn.mode==="blood")return;
+  const play=!REDUCE&&(scn.lobby||load("lg-anim")!==key);
+  scn.mode="blood";scn.lobby=false;store("lg-anim",key);
+  if(!scn.introDone)scn.queued=play;else bloodNow(play);
+}
+document.addEventListener("pointerdown",()=>{if(!scn.introDone)finishIntro();else if(scn.cine)endCine()},true);
+playIntro();
 
 /* ---------------- MENEUR ---------------- */
 let H=null,conns={},pending={},hostStatus="",hostErr="",hostNote="";
@@ -328,16 +525,17 @@ function changed(){
 
 function renderHost(){
   if(!H)return;
+  setScene(H.phase==="lobby"?"sky":"blood",H.code,H.phase==="lobby");
   const n=H.players.length,url=joinUrl(H.code);
   let h=`<h1>🌙 Meneur</h1>
   ${hostStatus?`<div class="status">${esc(hostStatus)}</div>`:""}
-  <div class="card" style="text-align:center">
+  ${H.phase!=="lobby"?`<div class="nightbar">${H.night?`🌙 Nuit ${H.night}`:"☀️ Avant la première nuit"}</div>`:`<div class="card" style="text-align:center">
     <div class="mut">Code de la partie</div>
     <div class="code">${esc(H.code)}</div>
     <div class="mut" style="word-break:break-all">${esc(url)}</div>
     ${H.showQR?`<div id="qr" data-a="qrzoom" role="button" aria-label="Agrandir le QR code"></div><div class="mut" style="font-size:13px">Appuie sur le QR code pour l'agrandir</div>`:""}
     <div class="btns"><button class="sm" data-a="share">Partager le lien</button><button class="sm" data-a="qr">${H.showQR?"Masquer":"Afficher"} le QR code</button></div>
-  </div>`;
+  </div>`}`;
   const pv=H.preview&&H.players.find(p=>p.id===H.preview);
   if(pv)h+=`<div class="card" style="border-color:var(--acc)">
     <div style="display:flex;align-items:center;gap:10px"><b class="grow">👁 Écran de ${esc(pv.name)}</b><button class="sm" data-a="unpeek">Fermer</button></div>
@@ -387,18 +585,17 @@ function renderHost(){
       <button class="sm" data-a="peek" data-id="${esc(p.id)}" aria-label="Voir son écran">👁</button>
       <button class="sm" data-a="love" data-id="${esc(p.id)}" aria-label="Amoureux">${p.lover?"💘":"♡"}</button>
       <button class="sm" data-a="life" data-id="${esc(p.id)}">${p.alive?"☠️":"↩︎"}</button></li>${iline("p:"+p.id,ROLES[p.role].d+(isMayor(p)?" 🎖️ "+MAIRE.d:""))}`).join("")}</ul>
-      <div class="mut" style="margin-top:8px">ⓘ rôle · 👁 son écran · ♡ amoureux · ☠️ éliminer · ↩︎ annuler</div>
-      <div class="btns"><button class="sm" data-a="bot">🤖 Simuler un retardataire</button></div></div>
-    <h2>${H.night?"Nuit "+H.night:"Guide du meneur"}</h2><div class="card">
+      <div class="mut" style="margin-top:8px">ⓘ rôle · 👁 son écran · ♡ amoureux · ☠️ éliminer · ↩︎ annuler</div></div>
+    <h2 id="guide" style="scroll-margin-top:80px">${H.night?"Nuit "+H.night:"Guide du meneur"}</h2><div class="card">
       ${H.night?`<ol class="steps">${nightSteps().map(s=>`<li>${s}</li>`).join("")}</ol>`:`<p class="mut" style="margin-top:0">Quand tout le monde a vu son rôle, lance la première nuit : je t'affiche l'ordre des réveils.</p>`}
-      <button class="pri full" style="margin-top:10px" data-a="night">🌙 ${H.night?"Nuit suivante":"Commencer la nuit 1"}</button>
     </div>
     ${huntCard()}
     ${succCard()}
     ${timerCard()}
     ${voteCard()}
     <div class="err">${esc(hostErr)}</div>
-    <div class="btns"><button data-a="again">Rejouer (mêmes joueurs)</button><button class="danger" data-a="end">Terminer</button></div>`;
+    <button class="pri full" style="margin-top:18px" data-a="night">🌙 Passer à la nuit ${H.night+1}</button>
+    <div class="btns" style="margin-top:22px"><button class="danger" data-a="end">Terminer la partie</button></div>`;
   }
   h+=`<p style="margin-top:24px"><button class="sm" data-a="homeh">← Accueil</button></p>`;
   app.innerHTML=h;
@@ -507,14 +704,15 @@ actions.deal=()=>{
   if(n<3){hostErr="Il faut au moins 3 joueurs.";return renderHost()}
   if(total(c)!==n){hostErr="La composition doit avoir exactement "+n+" rôles (actuellement "+total(c)+").";return renderHost()}
   if(!c.loup){hostErr="Il faut au moins un Loup-Garou.";return renderHost()}
-  const deck=shuffle(ORDER.flatMap(k=>Array(c[k]).fill(k)));
+  const deck=shuffle(ORDER.flatMap(k=>Array(c[k]||0).fill(k)));
   H.players.forEach((p,i)=>{p.role=deck[i];p.alive=true;p.lover=false;p.revealed=false;p.pending=false;p.shot=false;p.ancienHit=false;p.foxLost=false});
   H.vote=null;H.timer=newTimer(H.timer.dur);H.mayor=null;H.succ=false;H.deaths=[];H.result=null;H.lastResult=null;H.hunts=[];
   H.phase="game";H.night=0;H.showQR=false;hostNote="";changed();
 };
 actions.give=d=>{
   const p=H.players.find(x=>x.id===d.id);if(!p)return;
-  p.role=pending[p.id]||"villageois";p.alive=true;p.lover=false;p.revealed=false;p.pending=false;p.foxLost=false;delete pending[p.id];changed();
+  p.role=pending[p.id]||"villageois";p.alive=true;p.lover=false;p.revealed=false;p.pending=false;p.foxLost=false;delete pending[p.id];
+  changed();
 };
 actions.love=d=>{
   const p=H.players.find(x=>x.id===d.id);if(!p)return;
@@ -598,7 +796,7 @@ setInterval(()=>{
   }
 },250);
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=660;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);o.start();o.stop(a.currentTime+1.2)}catch(e){}if(navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}}
-actions.night=()=>{H.night++;hostNote="";changed();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
+actions.night=()=>{H.night++;hostNote="";changed();const g=$("#guide");if(g)g.scrollIntoView({behavior:"smooth"})};
 actions.again=()=>{
   if(!confirm("Relancer une partie avec les mêmes joueurs ?"))return;
   H.players.forEach(p=>{p.role=null;p.alive=true;p.lover=false;p.revealed=false;p.pending=false;p.shot=false;p.ancienHit=false;p.foxLost=false});
@@ -627,7 +825,7 @@ function dot(p){return p.bot?`<span title="Joueur test" style="flex:none">🤖</
 /* ---------------- JOUEUR ---------------- */
 let P=null;
 function joinScreen(code,auto){
-  H=null;
+  H=null;setScene("sky");
   const saved=load("lg-player")||{};
   if(auto&&saved.code===code&&saved.name)return startPlayer(code,saved.name);
   history.replaceState(null,"",baseUrl()+"?p="+code);
@@ -747,6 +945,7 @@ function attachReveal(){
 function renderPlayer(){
   if(!P)return;
   const s=P.state;let body="";
+  setScene(s&&s.role&&!P.over?"blood":"sky",P.code,!!(s&&!s.role&&!P.over));
   if(P.over)body=`<div class="card">${esc(P.over)}</div>`;
   else if(!s)body=`<div class="card mut">${esc(P.status||"Connexion…")} <span data-since="${P.t0||""}"></span></div>`;
   else body=playerBody(s);
