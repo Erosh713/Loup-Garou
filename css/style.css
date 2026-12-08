@@ -89,6 +89,11 @@ details summary{cursor:pointer}
 .title .s{font-family:"Patrick Hand SC",cursive;color:var(--mut);letter-spacing:.22em;font-size:15px;margin-top:14px}
 .menu{display:flex;flex-direction:column;gap:18px}
 .menu .c{margin:-12px 0 0;text-align:center}
+.legal{margin:34px 8px 0;text-align:center;color:var(--mut);font-size:14px;line-height:1.35}
+.legal summary{display:inline-block;padding:6px 10px;list-style:none;font-family:"Patrick Hand SC",cursive;letter-spacing:.08em;opacity:.8}
+.legal summary::-webkit-details-marker{display:none}
+.legal[open] summary{opacity:1}
+.legal p{margin:10px 0 0;text-align:left;background:#0d0e13;border-radius:12px;padding:10px 12px}
 .joinbox{display:flex;flex-direction:column;gap:14px;margin:0 32px}
 .joinbox button.full{width:100%;margin:0}
 .joinbox input{text-align:center;letter-spacing:.3em;text-transform:uppercase;font-size:24px}

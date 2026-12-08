@@ -92,7 +92,12 @@ function home(msg){
     ${j?`<div class="joinbox"><input id="code" placeholder="Code" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Code à 4 caractères donné par le meneur">
     <button class="pri full" data-a="joincode">Entrer</button></div>`:""}
     <div class="err" id="err">${msg?esc(msg):""}</div>
-  </div>`;
+  </div>
+  <details class="legal"><summary>Projet de fan non officiel · mentions</summary>
+    <p>Ce site est un projet personnel, gratuit et sans but commercial, réalisé pour un portfolio. Il n'est ni affilié, ni approuvé, ni soutenu par Asmodee, Zygomatic ou les éditions Lui-même.</p>
+    <p>« Les Loups-Garous de Thiercelieux », ses personnages et ses illustrations appartiennent à leurs ayants droit. Le jeu de société a été créé par Philippe des Pallières et Hervé Marly. Pour jouer à la version officielle, procurez-vous le jeu ou son application.</p>
+    <p>Code, design et décors de ce site : © 2026 Erosh713. Tous droits réservés. Polices Cabin Sketch et Patrick Hand sous licence SIL Open Font License ; bibliothèques MQTT.js et QRCode.js sous licence MIT.</p>
+  </details>`;
   const c=$("#code");if(c)c.addEventListener("keydown",e=>{if(e.key==="Enter")actions.joincode()});
 }
 actions.showjoin=()=>{homeJoin=!homeJoin;home();const c=$("#code");if(c)c.focus()};

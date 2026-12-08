@@ -52,3 +52,8 @@ Les scripts sont chargés dans cet ordre et partagent les mêmes variables (pas 
 
 ## ✏️ Modifier le site
 Modifie le fichier concerné (voir le tableau ci-dessus, ou `pays-ville.html`) et envoie la modification sur la branche `main` : le site se met à jour tout seul en 1 à 2 minutes.
+
+## ⚖️ Mentions
+Projet de fan **non officiel**, gratuit et sans but commercial, réalisé pour un portfolio. Il n'est ni affilié, ni approuvé, ni soutenu par Asmodee, Zygomatic ou les éditions Lui-même. « Les Loups-Garous de Thiercelieux » et ses personnages appartiennent à leurs ayants droit ; le jeu de société a été créé par Philippe des Pallières et Hervé Marly.
+
+Code, design et décors : © 2026 Erosh713, tous droits réservés (voir [LICENSE](LICENSE)). Bibliothèques et polices tierces sous leur propre licence.

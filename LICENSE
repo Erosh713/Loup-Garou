@@ -1,0 +1,19 @@
+Copyright (c) 2026 Erosh713. Tous droits réservés.
+
+Le code, le design, les décors et les textes originaux de ce dépôt
+(index.html, pays-ville.html, css/, js/) sont publiés pour être consultés
+dans le cadre d'un portfolio. Toute copie, modification, redistribution ou
+utilisation commerciale, totale ou partielle, nécessite l'autorisation
+écrite préalable de l'auteur.
+
+Éléments tiers, qui restent sous leur propre licence ou appartiennent à
+leurs ayants droit :
+- « Les Loups-Garous de Thiercelieux », ses noms de personnages et son
+  univers appartiennent à leurs ayants droit (jeu créé par Philippe des
+  Pallières et Hervé Marly). Ce projet est un projet de fan non officiel,
+  gratuit et non commercial, sans lien avec Asmodee, Zygomatic ou les
+  éditions Lui-même.
+- lib/mqtt.min.js : MQTT.js, licence MIT.
+- lib/qrcode.min.js : QRCode.js, licence MIT.
+- Polices Cabin Sketch, Patrick Hand et Patrick Hand SC (Google Fonts) :
+  licence SIL Open Font License 1.1.
