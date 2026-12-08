@@ -28,11 +28,27 @@ Rien à installer : ouvre le lien dans le navigateur de ton téléphone.
 - Retardataires acceptés en cours de partie
 - Mode test : joueurs fictifs et aperçu de l'écran d'un joueur
 
+### Organisation des fichiers
+| Fichier | Contenu |
+| --- | --- |
+| `index.html` | La page : structure, décor et chargement des fichiers ci-dessous |
+| `css/style.css` | Tout le style : craie, boutons, cartes, décor animé, vue du village |
+| `js/base.js` | Rôles, outils, chiffrement, connexion au relais, écran d'accueil |
+| `js/decor.js` | Ciel, lune, nuages, village vu de haut, intro, ambiance nuit/jour |
+| `js/meneur.js` | Écran et logique du meneur : salon, nuits, minuteur, votes, morts, victoire |
+| `js/joueur.js` | Écran du joueur : connexion, carte du rôle, vote, notifications |
+| `js/village.js` | Vue du village des joueurs : bouton Village, croix sur les maisons des morts |
+| `js/demarrage.js` | Démarrage de l'application, reconnexion |
+| `lib/` | Bibliothèques MQTT et QR code |
+
+Les scripts sont chargés dans cet ordre et partagent les mêmes variables (pas de modules).
+**Après une modification d'un fichier CSS ou JS**, change le numéro `?v=…` dans `index.html` (par exemple la date du jour) : sinon certains téléphones peuvent garder l'ancienne version en cache.
+
 ### Technique
-- Un seul fichier `index.html`, sans serveur à gérer, hébergé sur GitHub Pages
+- Site statique (HTML, CSS, JavaScript), sans serveur à gérer, hébergé sur GitHub Pages
 - Connexion via un relais de messages MQTT public (EMQX, HiveMQ, Mosquitto en secours)
 - Messages chiffrés de bout en bout entre chaque joueur et le meneur (ECDH P-256 + AES-GCM)
 - Bibliothèques MQTT et QR code incluses dans `lib/`
 
 ## ✏️ Modifier le site
-Modifie `index.html` (ou `pays-ville.html`) et envoie la modification sur la branche `main` : le site se met à jour tout seul en 1 à 2 minutes.
+Modifie le fichier concerné (voir le tableau ci-dessus, ou `pays-ville.html`) et envoie la modification sur la branche `main` : le site se met à jour tout seul en 1 à 2 minutes.
